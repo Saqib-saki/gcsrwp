@@ -3572,7 +3572,7 @@
     const parts = [];
     if (na) parts.push(na + ' attendance sheet' + (na > 1 ? 's' : ''));
     if (nm) parts.push(nm + ' marks sheet' + (nm > 1 ? 's' : ''));
-    $('attPendingText').textContent = $('mkPendingText').textContent = parts.join(' + ') + ' saved on this phone, waiting to be sent.';
+    $('attPendingText').textContent = $('mkPendingText').textContent = parts.join(' + ') + ' safe on this phone — the server was busy or the signal was weak. ' + (n > 1 ? 'They are' : 'It is') + ' sent automatically; no need to mark again.';
     // v16.0: show each waiting sheet and why it was not accepted; a sheet the server refuses can be removed
     const DAYN = (d) => { try { return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return d; } };
     const row = (x, i) => { const p = x.payload || {}, mk = x.action === 'submitMarks';
@@ -3601,7 +3601,7 @@
   }
   window.addEventListener('online', () => { flushQueue(true).then(() => { if (attQueue.get().length) scheduleRetry(); }); });
   let retryTimer = null;
-  function scheduleRetry() { if (retryTimer) return; retryTimer = setTimeout(async () => { retryTimer = null; await flushQueue(true); if (attQueue.get().length) scheduleRetry(); }, 45000 + Math.floor(Math.random() * 30000)); }
+  function scheduleRetry() { if (retryTimer) return; retryTimer = setTimeout(async () => { retryTimer = null; await flushQueue(true); if (attQueue.get().length) scheduleRetry(); }, 20000 + Math.floor(Math.random() * 25000)); }
   if (attQueue.get().length) scheduleRetry();
   // v16.2: sheets waiting on the phone are sent a few seconds after the app opens (not only after a minute)
   setTimeout(() => { if (attQueue.get().length && navigator.onLine) flushQueue(true); }, 6000);
