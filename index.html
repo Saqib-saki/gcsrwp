@@ -441,6 +441,23 @@
   body.tv .lv { font-size: clamp(14px, 1.05vw, 26px); border-radius: 0; min-height: 100%; }
   body.tv .lv-bar { position: fixed; right: 1vw; bottom: 1vw; z-index: 901; margin: 0; opacity: .35; } body.tv .lv-bar:hover { opacity: 1; } body.tv #lvTv { display: none; } body.tv #lvExit { display: inline-block !important; }
   body.tv .lv-feed { max-height: 62vh; }
+  /* v16.6: highlights slide every minute on the big screen */
+  #hlSlide { position: fixed; inset: 0; z-index: 950; background: radial-gradient(circle at 20% 10%, #17375c, #0b1626 70%); color: #eef3fa; display: none; opacity: 0; transition: opacity .8s; padding: 3vw 4vw; overflow: hidden; font-size: clamp(16px, 1.25vw, 30px); }
+  #hlSlide.on { display: block; } #hlSlide.show { opacity: 1; }
+  .hl-kicker { text-transform: uppercase; letter-spacing: .12em; color: #f2c14e; font-weight: 800; font-size: .9em; }
+  .hl-title { font-size: 2.6em; font-weight: 800; line-height: 1.15; margin: .2em 0 .5em; }
+  .hl-body { font-size: 1.25em; line-height: 1.55; color: #d7e2f0; white-space: pre-line; }
+  .hl-row { display: flex; gap: 3vw; align-items: flex-start; } .hl-row > div { flex: 1; min-width: 0; }
+  .hl-img { max-width: 100%; max-height: 62vh; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .hl-big { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1.2em; margin-top: .6em; }
+  .hl-card { background: rgba(18,36,59,.85); border: 1px solid #21395a; border-radius: 20px; padding: 1em 1.2em; }
+  .hl-card b.n { display: block; font-size: 3em; line-height: 1.05; color: #22c55e; } .hl-card b.n.r { color: #ef4444; } .hl-card b.n.y { color: #f2c14e; } .hl-card b.n.b { color: #38bdf8; }
+  .hl-card span { color: #9db0c8; } .hl-card h4 { margin: 0 0 .5em; font-size: 1.15em; }
+  .hl-list { list-style: none; margin: 0; padding: 0; } .hl-list li { padding: .3em 0; border-bottom: 1px solid #21395a; display: flex; justify-content: space-between; gap: 1em; } .hl-list li b { color: #f2c14e; white-space: nowrap; }
+  .hl-names { display: flex; flex-wrap: wrap; gap: .4em .6em; margin-top: .4em; } .hl-names span { background: rgba(34,197,94,.16); color: #bbf7d0; border-radius: 999px; padding: .25em .8em; font-size: .9em; }
+  .hl-bar { height: .7em; border-radius: .35em; background: #21395a; overflow: hidden; margin: .3em 0 .2em; } .hl-bar i { display: block; height: 100%; background: #22c55e; }
+  .hl-foot { position: absolute; left: 4vw; right: 4vw; bottom: 2vw; display: flex; justify-content: space-between; color: #9db0c8; font-size: .85em; }
+  .hl-prog { position: absolute; left: 0; bottom: 0; height: 6px; background: #f2c14e; width: 0; } #hlSlide.show .hl-prog { width: 100%; transition: width linear var(--hl-dur, 15s); }
   .ds-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
   @media (min-width: 760px) { .ds-kpis { grid-template-columns: repeat(6, 1fr); } }
   .ds-kpi { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 8px; text-align: center; border-top: 4px solid var(--navy); }
@@ -1306,7 +1323,8 @@
           <button data-tab="sports">🏆 Sports</button>
         </div>
         <div id="bdLive" style="display:none">
-          <div class="lv-bar"><button class="btn-primary" id="lvTv" style="width:auto">⛶ Full screen (TV)</button><button class="btn-secondary" id="lvExit" style="display:none;width:auto">✕ Exit full screen</button><button class="btn-secondary" id="lvNowBtn" style="width:auto">↻ Update now</button><span class="lv-status" id="lvStatus"></span></div>
+          <div class="lv-bar"><button class="btn-primary" id="lvTv" style="width:auto">⛶ Full screen (TV)</button><button class="btn-secondary" id="lvExit" style="display:none;width:auto">✕ Exit full screen</button><button class="btn-secondary" id="lvNowBtn" style="width:auto">↻ Update now</button><label class="sp-only" style="font-size:.9rem"><input type="checkbox" id="hlOnBox"> ✨ Highlights every minute (TV)</label><span class="lv-status" id="lvStatus"></span></div>
+          <div id="hlSlide" aria-live="polite"></div>
           <div id="lvOut" class="lv"><div class="lv-empty">Loading today’s report…</div></div>
         </div>
         <div id="bdSports" style="display:none"><div class="card pad" style="margin-bottom:12px"><button class="btn-primary" id="bdSpGo">↻ Refresh</button></div><div id="bdSpOut"></div></div>
@@ -5644,10 +5662,115 @@
   function lvStop() { clearInterval(lvTimer); clearInterval(lvTick); lvTimer = lvTick = null; if (document.body.classList.contains('tv')) lvTv(false); }
   async function lvTv(on) {
     document.body.classList.toggle('tv', on);
+    if (on) hlStart(); else hlStop();
     try { if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
     try { if (on && 'wakeLock' in navigator) lvWake = await navigator.wakeLock.request('screen'); else if (!on && lvWake) { lvWake.release(); lvWake = null; } } catch (e) {}   // keep the office screen awake
   }
   window.__lvModel = lvModel;   // for the screen tests
+  /* ---------- v16.6: ✨ highlights — every minute the TV screen shows one highlight slide for 15 s, then the live report again ---------- */
+  const HL_EVERY = 60, HL_SHOW = 15;
+  let hlOn = store.get('hlOn') !== '0', hlTimer = null, hlHideT = null, hlIdx = 0, hlNotice = 0, hlData = { at: 0, res: {}, use: null };
+  async function hlRefresh(force) {   // results, app usage and sports change slowly: once every 30 minutes
+    if (!force && Date.now() - hlData.at < 30 * 60e3) return; hlData.at = Date.now();
+    try { fetchLiveNotices(); } catch (e) {}
+    for (const y of ['1', '2'].concat(BS_READY)) { try { hlData.res[y] = await attApi('resultsAll', { year: y }); } catch (e) { if (!hlData.res[y]) hlData.res[y] = null; } }
+    try { hlData.use = await attApi('usageStats', {}); } catch (e) {}
+    try { await spLoadInfo(); } catch (e) {}
+  }
+  const hlWrap = (kicker, title, inner) => '<div class="hl-kicker">' + kicker + '</div><div class="hl-title">' + title + '</div>' + inner;
+  function hlNoticeSlide(n) {
+    const pic = n.imageKey ? '<img class="hl-img" data-key="' + esc(n.imageKey) + '" alt="">' : n.image ? '<img class="hl-img" src="' + esc(n.image) + '" alt="">' : '';
+    const body = String(n.body || '').slice(0, 600) + (String(n.body || '').length > 600 ? '…' : '');
+    return hlWrap('📢 Notice' + (n.date ? ' · ' + esc(fmtDate(n.date)) : ''), esc(n.title || 'Notice'), '<div class="hl-row"><div class="hl-body">' + linkify(body) + (n.file || n.fileKey ? '<p>📄 Attachment in the app → Notices</p>' : '') + '</div>' + (pic ? '<div style="flex:0 0 42%;text-align:center">' + pic + '</div>' : '') + '</div>');
+  }
+  function hlBestSlide() {
+    if (!lvLast) return '';
+    const M = lvModel(lvLast); if (M.sunday) return '';
+    const withAtt = M.classes.filter((c) => c.att != null && c.st.students >= 20).sort((a, b) => b.att - a.att);
+    const full = M.classes.filter((c) => c.due && c.pct === 100);
+    const T = {};
+    M.classes.forEach((c) => c.L.forEach((l) => { const t = String(l.teacher || '').trim(); if (!t || noLogin(t) || l.st === 'up' || l.st === 'cti' || l.st === 'rem') return; const o = T[t] || (T[t] = { done: 0, miss: 0, now: 0 }); if (LV_DONE[l.st]) o.done++; else if (l.st === 'miss') o.miss++; else if (l.st === 'now') o.now++; }));
+    const stars = Object.keys(T).filter((t) => T[t].done && !T[t].miss).sort((a, b) => T[b].done - T[a].done || a.localeCompare(b));
+    if (!M.T.done) return hlWrap('⭐ Today so far', 'The day has just begun', '<div class="hl-body">The first attendance sheets of the day will appear on the live report as teachers mark them.</div>');
+    return hlWrap('⭐ Today so far · ' + esc(new Date(M.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })), 'Well done!',
+      '<div class="hl-big">' +
+      (withAtt[0] ? '<div class="hl-card"><h4>🏆 Best student attendance</h4><b class="n">' + withAtt[0].att + '%</b><span>' + esc(withAtt[0].label) + ' · ' + withAtt[0].st.present + ' present</span>' + (withAtt[1] ? '<br><span>2nd: ' + esc(withAtt[1].label) + ' ' + withAtt[1].att + '%</span>' : '') + '</div>' : '') +
+      '<div class="hl-card"><h4>✅ Classes taken</h4><b class="n">' + (M.T.pct == null ? '—' : M.T.pct + '%') + '</b><span>' + M.T.done + ' of ' + M.T.due + ' lectures due so far are marked</span>' + (full.length ? '<br><span>100%: ' + full.map((c) => esc(c.label)).join(', ') + '</span>' : '') + '</div>' +
+      '<div class="hl-card"><h4>👥 Students present</h4><b class="n">' + (M.T.att == null ? '—' : M.T.att + '%') + '</b><span>' + M.T.present + ' present in marked lectures</span></div></div>' +
+      (stars.length ? '<div class="hl-card" style="margin-top:1.2em"><h4>⭐ ' + stars.length + ' teacher' + (stars.length === 1 ? ' has' : 's have') + ' marked every class due so far</h4><div class="hl-names">' + stars.slice(0, 24).map((t) => '<span>' + esc(t) + ' · ' + T[t].done + '</span>').join('') + (stars.length > 24 ? '<span>+' + (stars.length - 24) + ' more</span>' : '') + '</div></div>' : ''));
+  }
+  function hlSportsSlide() {
+    const I = spInfo; if (!I || !I.settings) return '';
+    const S = I.settings, C = I.counts || {}, reg = SP_WINGS.map((w) => [w, (C[w] || {}).students || 0]), tot = reg.reduce((a, x) => a + x[1], 0), mx = Math.max(1, ...reg.map((x) => x[1]));
+    let inner = '<div class="hl-big"><div class="hl-card"><h4>📝 Registered students by wing</h4>' + reg.map(([w, n]) => '<div style="display:flex;justify-content:space-between"><span>' + esc(w) + '</span><b>' + n + '</b></div><div class="hl-bar"><i style="width:' + (100 * n / mx).toFixed(0) + '%;background:' + (SP_WC[w] || '#22c55e') + '"></i></div>').join('') + '<span>' + tot + ' students in all</span></div>';
+    if (I.schedHidden) inner += '<div class="hl-card"><h4>📅 Match schedule</h4><b class="n y" style="font-size:2em">Dates to be announced</b><span>The sports committee will announce the dates soon.</span></div>';
+    else {
+      const all = (I.matches || []).filter((m) => spCatIn(m.cat, 'student')), T = spMedalTable(all, 'student'), t = todayISO();
+      const done = spSort(all.filter((m) => spDone(m) && (m.winner || (m.places || []).some(Boolean)))).reverse().slice(0, 4);
+      const next = spSort(all.filter((m) => m.date && m.date >= t && ['Cancelled', 'Played', 'Walkover'].indexOf(m.status) < 0)).slice(0, 4);
+      if (T.champ) inner += '<div class="hl-card"><h4>🏆 Leading wing</h4><b class="n y">' + esc(T.champ) + '</b><span>' + T.order.slice(0, 4).map((w) => esc(w) + ' ' + T.t[w].pts).join(' · ') + ' points</span></div>';
+      inner += '<div class="hl-card"><h4>🏁 Latest results</h4>' + (done.length ? '<ul class="hl-list">' + done.map((m) => '<li><span>' + esc(m.game) + ': ' + esc(m.b ? m.a + ' v ' + m.b : m.a || '') + '</span><b>' + esc(m.winner || ((m.places || [])[0] || {}).wing || '') + '</b></li>').join('') + '</ul>' : '<span>No results yet.</span>') + '</div>';
+      inner += '<div class="hl-card"><h4>⏭ Next matches</h4>' + (next.length ? '<ul class="hl-list">' + next.map((m) => '<li><span>' + esc(m.game) + ': ' + esc(m.b ? m.a + ' v ' + m.b : m.a || '') + '</span><b>' + esc(new Date(m.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + (m.time ? ' ' + esc(m.time) : '') + '</b></li>').join('') + '</ul>' : '<span>No matches fixed yet.</span>') + '</div>';
+    }
+    return hlWrap('🏆 ' + esc(S.title || 'Sports Gala'), 'Sports Gala', inner + '</div>');
+  }
+  function hlResultsOf(y) {
+    const d = hlData.res[y]; if (!d || !d.rows || !d.tests) return null;
+    // the latest test that is (mostly) entered: at least 60% as many students as the best-entered test — a test with only one subject in so far is skipped
+    const per = {}; d.rows.forEach((r) => { if (r[4]) return; const t = {}; (r[5] || []).forEach((c) => { if (c[3]) t[c[0]] = 1; }); Object.keys(t).forEach((k) => { per[k] = (per[k] || 0) + 1; }); });
+    const mx = Math.max(0, ...Object.values(per)); if (!mx) return null;
+    const ti = Math.max(...Object.keys(per).map(Number).filter((k) => per[k] >= 0.6 * mx));
+    const nSub = {}; d.rows.forEach((r) => { if (r[4]) return; const n = (r[5] || []).filter((c) => c[0] === ti && c[3]).length; if (n) nSub[r[0]] = n; });
+    const most = Math.max(0, ...Object.values(nSub));
+    const S = [];
+    d.rows.forEach((r) => { if (r[4]) return; const cs = (r[5] || []).filter((c) => c[0] === ti && c[3]); if (!cs.length || cs.length < Math.min(most, Math.ceil(0.6 * most))) return;
+      let o = 0, t = 0, fail = 0; cs.forEach((c) => { o += c[4] ? 0 : (c[2] || 0); t += c[3]; if (c[4] || 100 * (c[2] || 0) / c[3] < PASS) fail++; });
+      S.push({ name: r[1], group: r[2], pct: t ? 100 * o / t : 0, fail, n: cs.length }); });
+    if (!S.length) return null;
+    S.sort((a, b) => b.pct - a.pct);
+    return { y, test: d.tests[ti], top: S.slice(0, 3), n: S.length, pass: Math.round(100 * S.filter((x) => !x.fail).length / S.length) };
+  }
+  function hlResultsSlide() {
+    const R = ['1', '2'].concat(BS_READY).map(hlResultsOf).filter(Boolean).slice(0, 4); if (!R.length) return '';
+    return hlWrap('📝 Results', 'Toppers of the latest tests', '<div class="hl-big">' + R.map((r) => '<div class="hl-card"><h4>' + esc(yearLabel(r.y)) + ' · ' + esc(r.test) + '</h4><ul class="hl-list">' +
+      r.top.map((x, i) => '<li><span>' + ['🥇', '🥈', '🥉'][i] + ' ' + esc(x.name) + ' <small style="color:#9db0c8">' + esc(x.group) + '</small></span><b>' + Math.round(x.pct) + '%</b></li>').join('') +
+      '</ul><span>' + r.n + ' students · passed all subjects: <b style="color:#22c55e">' + r.pass + '%</b></span></div>').join('') + '</div>');
+  }
+  function hlUsageSlide() {
+    const d = hlData.use; if (!d || !d.staff) return '';
+    const S = d.staff, nS = S.length, used = S.filter((x) => x.st !== 'never').length, inst = S.filter((x) => x.st === 'installed').length;
+    const C = d.classes || [], tot = C.reduce((a, c) => a + c.total, 0), seen = C.reduce((a, c) => a + c.seen, 0), sInst = C.reduce((a, c) => a + c.inst, 0);
+    return hlWrap('📱 GGCS RWP app', 'Who is using the app', '<div class="hl-big">' +
+      '<div class="hl-card"><h4>👩‍🏫 Staff</h4><b class="n">' + used + ' / ' + nS + '</b><span>have used the app · ' + inst + ' installed it</span><div class="hl-bar"><i style="width:' + (nS ? 100 * used / nS : 0).toFixed(0) + '%"></i></div></div>' +
+      '<div class="hl-card"><h4>🎓 Students</h4><b class="n b">' + seen + ' / ' + tot + '</b><span>opened it on a phone · ' + sInst + ' installed it</span><div class="hl-bar"><i style="width:' + (tot ? 100 * seen / tot : 0).toFixed(0) + '%;background:#38bdf8"></i></div></div>' +
+      '<div class="hl-card"><h4>By class</h4>' + C.map((c) => '<div style="display:flex;justify-content:space-between"><span>' + esc(c.name) + '</span><b>' + c.seen + ' / ' + c.total + '</b></div><div class="hl-bar"><i style="width:' + (c.total ? 100 * c.seen / c.total : 0).toFixed(0) + '%;background:#38bdf8"></i></div>').join('') + '</div></div>');
+  }
+  function hlSlides() {
+    const cut = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+    const N = allNotices().filter((n) => String(n.date || '') >= cut).sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3), out = [];
+    const note = () => { if (!N.length) return ''; const n = N[hlNotice % N.length]; hlNotice++; return hlNoticeSlide(n); };
+    [note, hlBestSlide, hlSportsSlide, note, hlResultsSlide, hlUsageSlide].forEach((f) => out.push(f));
+    return out;
+  }
+  function hlShowNext() {
+    if (!document.body.classList.contains('tv') || !hlOn) return;
+    const F = hlSlides(); let html = '', tries = 0;
+    while (!html && tries < F.length) { try { html = F[hlIdx % F.length](); } catch (e) { html = ''; } hlIdx++; tries++; }
+    if (!html) return;
+    const el = $('hlSlide');
+    el.innerHTML = html + '<div class="hl-foot"><span>' + esc(DATA.collegeName || 'GGCS Rawalpindi') + '</span><span>Live report returns in a moment…</span></div><div class="hl-prog"></div>';
+    el.style.setProperty('--hl-dur', HL_SHOW + 's');
+    el.querySelectorAll('img[data-key]').forEach(async (im) => { try { im.src = await noticeFileData(im.dataset.key); } catch (e) { im.remove(); } });
+    el.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+    clearTimeout(hlHideT); hlHideT = setTimeout(hlHide, HL_SHOW * 1000);
+  }
+  function hlHide() { const el = $('hlSlide'); if (!el) return; el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.classList.remove('on'); }, 900); }
+  function hlStart() { hlStop(); if (!hlOn) return; hlRefresh(false); hlTimer = setInterval(() => { hlRefresh(false); hlShowNext(); }, HL_EVERY * 1000); }
+  function hlStop() { clearInterval(hlTimer); hlTimer = null; clearTimeout(hlHideT); hlHide(); }
+  $('hlOnBox').checked = hlOn;
+  $('hlOnBox').addEventListener('change', () => { hlOn = $('hlOnBox').checked; try { store.set('hlOn', hlOn ? '1' : '0'); } catch (e) {} if (document.body.classList.contains('tv')) { if (hlOn) hlStart(); else hlStop(); } });
+  $('hlSlide').addEventListener('click', hlHide);
+  window.__hl = { show: () => hlShowNext(), refresh: () => hlRefresh(true), data: () => hlData, res: (y) => hlResultsOf(y) };   // for the screen tests
   $('lvTv').addEventListener('click', () => lvTv(true));
   $('lvExit').addEventListener('click', () => lvTv(false));
   $('lvNowBtn').addEventListener('click', () => lvLoad());
