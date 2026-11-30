@@ -393,6 +393,54 @@
   /* v13.5: Principal's dashboard */
   .ds-hero { background: linear-gradient(135deg, #17784a, #0b4429); color: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
   .ds-hero-t { font-weight: 800; font-size: 1.05rem; } .ds-hero-s { opacity: .85; font-size: .8rem; margin-top: 2px; }
+  /* v16.5: Today's Report — live big screen */
+  .lv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .lv-status { font-size: .85rem; color: var(--muted); }
+  .lv-status .lv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; margin-right: 6px; animation: lvPulse 1.6s infinite; vertical-align: middle; }
+  .lv-status.err .lv-dot { background: #ef4444; animation: none; }
+  @keyframes lvPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .lv { --lv-bg: #0b1626; --lv-card: #12243b; --lv-line: #21395a; --lv-txt: #eef3fa; --lv-mut: #9db0c8; --lv-ok: #22c55e; --lv-miss: #ef4444; --lv-now: #38bdf8; --lv-part: #f59e0b; --lv-up: #3b4d66; --lv-rem: #a78bfa;
+    background: var(--lv-bg); color: var(--lv-txt); border-radius: 18px; padding: 16px; font-size: 15px; }
+  .lv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .lv-title { font-size: 1.5em; font-weight: 800; } .lv-title small { display: block; font-size: .55em; font-weight: 600; color: var(--lv-mut); }
+  .lv-clock { text-align: right; font-variant-numeric: tabular-nums; } .lv-clock b { font-size: 1.9em; display: block; line-height: 1; } .lv-clock span { color: var(--lv-mut); font-size: .85em; }
+  .lv-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (min-width: 760px) { .lv-kpis { grid-template-columns: repeat(4, 1fr); } }
+  @media (min-width: 1100px) { .lv-kpis { grid-template-columns: repeat(8, 1fr); } }
+  .lv-kpi { background: var(--lv-card); border: 1px solid var(--lv-line); border-radius: 14px; padding: 10px; text-align: center; border-top: 4px solid var(--lv-up); }
+  .lv-kpi b { display: block; font-size: 2em; line-height: 1.1; font-variant-numeric: tabular-nums; } .lv-kpi span { font-size: .78em; color: var(--lv-mut); }
+  .lv-kpi.ok { border-top-color: var(--lv-ok); } .lv-kpi.ok b { color: var(--lv-ok); } .lv-kpi.miss { border-top-color: var(--lv-miss); } .lv-kpi.miss b { color: var(--lv-miss); }
+  .lv-kpi.now { border-top-color: var(--lv-now); } .lv-kpi.now b { color: var(--lv-now); } .lv-kpi.rem { border-top-color: var(--lv-rem); } .lv-kpi.rem b { color: var(--lv-rem); }
+  .lv-grid2 { display: grid; gap: 14px; grid-template-columns: 1fr; } .lv-grid2 > div { min-width: 0; } @media (min-width: 1000px) { .lv-grid2 { grid-template-columns: 2fr 1fr; } }
+  .lv-box { background: var(--lv-card); border: 1px solid var(--lv-line); border-radius: 16px; padding: 12px; margin-bottom: 14px; }
+  .lv-h { font-weight: 800; font-size: 1.05em; margin: 0 0 10px; display: flex; justify-content: space-between; gap: 8px; } .lv-h small { color: var(--lv-mut); font-weight: 600; }
+  .lv-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+  .lv-card { background: var(--lv-bg); border: 1px solid var(--lv-line); border-radius: 14px; padding: 10px 12px; } .lv-cb { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+  .lv-card .lv-ring { flex: 0 0 74px; } .lv-card b.lv-cn { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 1.1em; } .lv-card b.lv-cn small { font-size: .78em; color: var(--lv-ok); white-space: nowrap; } .lv-cs { flex: 1; min-width: 0; } .lv-card .lv-cs { font-size: .8em; color: var(--lv-mut); line-height: 1.45; }
+  .lv-card .lv-cs i { font-style: normal; font-weight: 800; } .lv-card .lv-cs .g { color: var(--lv-ok); } .lv-card .lv-cs .r { color: var(--lv-miss); } .lv-card .lv-cs .n { color: var(--lv-now); }
+  .lv-sbar { height: 7px; border-radius: 4px; background: var(--lv-up); overflow: hidden; display: flex; margin-top: 5px; } .lv-sbar i { display: block; height: 100%; }
+  .lv-ring text { fill: var(--lv-txt); font-weight: 800; }
+  .lv-tbl { width: 100%; border-collapse: separate; border-spacing: 4px; font-variant-numeric: tabular-nums; }
+  .lv-tbl th { font-size: .8em; color: var(--lv-mut); font-weight: 700; text-align: center; } .lv-tbl th:first-child, .lv-tbl td:first-child { text-align: left; white-space: nowrap; font-weight: 700; }
+  .lv-tbl td.c { text-align: center; border-radius: 9px; padding: 8px 2px; font-weight: 800; min-width: 44px; }
+  .lv-tbl th.cur { color: var(--lv-now); } .lv-tbl td.cur { outline: 2px solid var(--lv-now); }
+  .c-ok { background: rgba(34,197,94,.22); color: #86efac; } .c-miss { background: rgba(239,68,68,.25); color: #fca5a5; } .c-part { background: rgba(245,158,11,.22); color: #fcd34d; }
+  .c-now { background: rgba(56,189,248,.2); color: #7dd3fc; } .c-up { background: rgba(59,77,102,.35); color: var(--lv-mut); } .c-none { color: #3b4d66; }
+  .lv-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78em; color: var(--lv-mut); margin-top: 8px; } .lv-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .lv-feed { max-height: 520px; overflow: hidden; } .lv-fi { display: flex; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--lv-line); align-items: flex-start; }
+  .lv-fi > b { flex: 0 0 52px; color: var(--lv-now); font-variant-numeric: tabular-nums; } .lv-fi div { flex: 1; min-width: 0; } .lv-fi small { display: block; color: var(--lv-mut); }
+  .lv-fi em { font-style: normal; font-weight: 800; color: var(--lv-ok); } .lv-fi em.a { color: var(--lv-miss); }
+  .lv-miss { display: flex; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--lv-line); } .lv-miss > b { flex: 0 0 38px; color: var(--lv-miss); } .lv-miss.now > b { color: var(--lv-now); } .lv-miss small { display: block; color: var(--lv-mut); }
+  .lv-empty { color: var(--lv-mut); padding: 10px 4px; }
+  .lv-donut text { fill: var(--lv-txt); }
+  .lv-flash { animation: lvFlash 1s ease-in-out 4; }
+  @keyframes lvFlash { 0%, 100% { box-shadow: 0 0 0 0 rgba(250,204,21,0); } 50% { box-shadow: 0 0 0 4px rgba(250,204,21,.95); background-color: rgba(250,204,21,.18); } }
+  body.tv .app-header, body.tv #bdTabs, body.tv #bdYearSeg, body.tv #bdMain > .signed-in, body.tv .install-card, body.tv .site-footer, body.tv footer { display: none !important; }
+  body.tv { background: #0b1626; } body.tv .wrap { max-width: none !important; padding: 0 !important; }
+  body.tv #bdLive { position: fixed; inset: 0; z-index: 900; overflow: auto; background: #0b1626; padding: 1vw; }
+  body.tv .lv { font-size: clamp(14px, 1.05vw, 26px); border-radius: 0; min-height: 100%; }
+  body.tv .lv-bar { position: fixed; right: 1vw; bottom: 1vw; z-index: 901; margin: 0; opacity: .35; } body.tv .lv-bar:hover { opacity: 1; } body.tv #lvTv { display: none; } body.tv #lvExit { display: inline-block !important; }
+  body.tv .lv-feed { max-height: 62vh; }
   .ds-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
   @media (min-width: 760px) { .ds-kpis { grid-template-columns: repeat(6, 1fr); } }
   .ds-kpi { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 8px; text-align: center; border-top: 4px solid var(--navy); }
@@ -1250,11 +1298,16 @@
       <div id="bdAdmin">
         <div class="seg yr-seg" id="bdYearSeg"><button data-y="1" class="on">1st Year</button><button data-y="2">2nd Year</button><button data-y="B1">BS 1st</button><button data-y="B3">BS 3rd</button><button data-y="B5">BS 5th</button><button data-y="B7">BS 7th</button></div>
         <div class="seg" id="bdTabs">
+          <button data-tab="live">📺 Today’s Report</button>
           <button data-tab="dash" class="on">📊 At a glance</button>
           <button data-tab="day">📋 Day board</button>
           <button data-tab="week">📅 Weekly report</button>
           <button data-tab="use">📱 App usage</button>
           <button data-tab="sports">🏆 Sports</button>
+        </div>
+        <div id="bdLive" style="display:none">
+          <div class="lv-bar"><button class="btn-primary" id="lvTv" style="width:auto">⛶ Full screen (TV)</button><button class="btn-secondary" id="lvExit" style="display:none;width:auto">✕ Exit full screen</button><button class="btn-secondary" id="lvNowBtn" style="width:auto">↻ Update now</button><span class="lv-status" id="lvStatus"></span></div>
+          <div id="lvOut" class="lv"><div class="lv-empty">Loading today’s report…</div></div>
         </div>
         <div id="bdSports" style="display:none"><div class="card pad" style="margin-bottom:12px"><button class="btn-primary" id="bdSpGo">↻ Refresh</button></div><div id="bdSpOut"></div></div>
         <div id="bdUse" style="display:none">
@@ -5432,11 +5485,13 @@
     $('bdDash').style.display = tab === 'dash' ? 'block' : 'none';
     $('bdUse').style.display = tab === 'use' ? 'block' : 'none';
     $('bdSports').style.display = tab === 'sports' ? 'block' : 'none';
+    $('bdLive').style.display = tab === 'live' ? 'block' : 'none';
     if (tab === 'sports' && !bdSpData) bdSpLoad();
-    $('bdYearSeg').style.display = tab === 'dash' || tab === 'use' || tab === 'sports' ? 'none' : '';
+    if (tab === 'live') lvStart(); else lvStop();
+    $('bdYearSeg').style.display = tab === 'dash' || tab === 'use' || tab === 'sports' || tab === 'live' ? 'none' : '';
     if (tab === 'use' && !usData) usLoad(false);
     if (tab === 'day') loadBoardDay();
-    if (tab === 'dash') { document.body.classList.add('wide'); if (!dsLast) dsLoad(false); } else document.body.classList.remove('wide');
+    if (tab === 'dash' || tab === 'live') { document.body.classList.add('wide'); if (tab === 'dash' && !dsLast) dsLoad(false); } else document.body.classList.remove('wide');
   }
   $('bdYearSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || yk(b.dataset.y) === bdYear) return;
@@ -5463,6 +5518,141 @@
   $('bdReload').addEventListener('click', () => loadBoardDay());
   $('bdDate').addEventListener('change', () => loadBoardDay());
   $('bdFilter').addEventListener('change', () => paintBoardDay());
+
+  /* ---------- v16.5: 📺 Today's Report — every class, live, for the Principal's office screen ---------- */
+  const LV_CLASSES = [['1', '1st Year'], ['2', '2nd Year'], ['DIT', 'DIT'], ['B1', 'BS 1st Sem'], ['B3', 'BS 3rd Sem'], ['B5', 'BS 5th Sem'], ['B7', 'BS 7th Sem']];
+  const LV_PERIODS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'], LV_EVERY = 30;
+  const LV_DONE = { ok: 1, late: 1, off: 1, adm: 1 };
+  let lvTimer = null, lvTick = null, lvLast = null, lvPrev = null, lvSeen = null, lvNextAt = 0, lvBusy = false, lvWake = null, lvErr = '';
+  async function lvFetch() {
+    try { return await attApi('todayLive'); }
+    catch (e) {
+      if (!/Unknown action/.test(e.message)) throw e;
+      const d = todayISO(), out = { date: d, classes: {} }; let base = {};   // older server: one call per class
+      for (const k of ['1', '2', 'B1', 'B3', 'B5', 'B7']) { const j = await attApi('lectures', { from: d, to: d, year: k }); base = j; out.classes[k] = { rows: j.rows || [], remarks: j.remarks || [] }; }
+      return Object.assign(out, { rule: base.rule, periods: base.periods, today: base.today, nowMin: base.nowMin, weekday: base.weekday });
+    }
+  }
+  function lvModel(j) {
+    const date = j.today || j.date || todayISO(), info = { today: date, nowMin: typeof j.nowMin === 'number' ? j.nowMin : nowMinLocal() };
+    const classes = LV_CLASSES.map(([k, label]) => {
+      const y = k === 'DIT' ? 1 : yk(k), src = (j.classes || {})[k === 'DIT' ? '1' : k] || { rows: [], remarks: [] };
+      const mine = (g) => (k === 'DIT' ? g === 'D' : k === '1' ? g !== 'D' : true);
+      let items = [];
+      try { items = boardDay(date, src.rows || [], Object.assign({}, info, { remarks: src.remarks || [] }), y).items.filter((x) => mine(x.group)); } catch (e) { items = []; }
+      const rows = (src.rows || []).filter((r) => r.date === date && mine(r.group));
+      const L = byTeacher(items);
+      const c = { k, label, y, L, rows, done: 0, miss: 0, now: 0, up: 0, rem: 0, cti: 0, st: { students: 0, present: 0, absent: 0, leave: 0 }, per: {}, err: src.error || '' };
+      L.forEach((l) => { if (LV_DONE[l.st]) c.done++; else if (l.st === 'miss') c.miss++; else if (l.st === 'now') c.now++; else if (l.st === 'rem') c.rem++; else if (l.st === 'cti') c.cti++; else c.up++; });
+      rows.forEach((r) => { c.st.students += r.students; c.st.present += r.present; c.st.absent += r.absent; c.st.leave += r.leave; });
+      LV_PERIODS.forEach((p) => {
+        const P = L.filter((l) => String(l.period) === p && l.st !== 'cti'); if (!P.length) { c.per[p] = { cls: 'none', txt: '' }; return; }
+        const d = P.filter((l) => LV_DONE[l.st]).length, m = P.filter((l) => l.st === 'miss').length, n = P.filter((l) => l.st === 'now').length, r = P.filter((l) => l.st === 'rem').length, due = P.length - P.filter((l) => l.st === 'up').length;
+        const cls = due === 0 ? 'up' : m && d ? 'part' : m ? 'miss' : n ? 'now' : 'ok';
+        c.per[p] = { cls, txt: due === 0 ? P.length : d + r + '/' + due, d, m, n };
+      });
+      c.due = c.done + c.miss; c.pct = c.due ? Math.round(100 * c.done / c.due) : null;
+      c.att = c.st.students ? Math.round(100 * c.st.present / c.st.students) : null;
+      return c;
+    });
+    const T = { done: 0, miss: 0, now: 0, up: 0, rem: 0, students: 0, present: 0, absent: 0, leave: 0 };
+    classes.forEach((c) => { T.done += c.done; T.miss += c.miss; T.now += c.now; T.up += c.up; T.rem += c.rem; T.students += c.st.students; T.present += c.st.present; T.absent += c.st.absent; T.leave += c.st.leave; });
+    T.due = T.done + T.miss; T.pct = T.due ? Math.round(100 * T.done / T.due) : null; T.att = T.students ? Math.round(100 * T.present / T.students) : null;
+    const feed = [];
+    classes.forEach((c) => {
+      const by = {};
+      c.rows.forEach((r) => {   // one line per lecture: groups of a combined class saved together are shown together
+        const k = c.k + '|' + r.period + '|' + normSubj(r.subject).toLowerCase() + '|' + r.teacher;
+        const f = by[k] || (by[k] = { cl: c.label, y: c.y, key: k, period: r.period, subject: r.subject, teacher: r.teacher, first: r.first, last: r.last, parts: [], present: 0, absent: 0, leave: 0 });
+        f.parts.push({ group: r.group, section: r.section }); f.present += r.present; f.absent += r.absent; f.leave += r.leave;
+        if (String(r.last) > String(f.last)) f.last = r.last; if (String(r.first) < String(f.first)) f.first = r.first;
+      });
+      Object.keys(by).forEach((k) => feed.push(by[k]));
+    });
+    feed.sort((a, b) => String(b.last || b.first).localeCompare(String(a.last || a.first)) || String(b.period).localeCompare(String(a.period)));
+    const missing = [];
+    classes.forEach((c) => c.L.forEach((l) => { if (l.st === 'miss' || l.st === 'now') missing.push({ c, l }); }));
+    missing.sort((a, b) => (a.l.st === 'miss' ? 0 : 1) - (b.l.st === 'miss' ? 0 : 1) || periodIndex(a.l.period) - periodIndex(b.l.period));
+    let cur = ''; LV_PERIODS.forEach((p) => { const w = periodWin(p, date); if (w && info.nowMin >= w[0] && info.nowMin < w[1]) cur = p; });
+    return { date, info, classes, T, feed, missing, cur, sunday: new Date(date + 'T12:00:00Z').getUTCDay() === 0 };
+  }
+  function lvRing(pct, size, label) {
+    const R = 30, C = 2 * Math.PI * R, v = pct == null ? 0 : pct, col = pct == null ? '#3b4d66' : v >= 90 ? '#22c55e' : v >= 70 ? '#f59e0b' : '#ef4444';
+    return '<svg class="lv-ring" viewBox="0 0 80 80" width="' + size + '" height="' + size + '" role="img" aria-label="' + (pct == null ? 'nothing due yet' : v + '% ' + label) + '"><circle r="' + R + '" cx="40" cy="40" fill="none" stroke="#21395a" stroke-width="9"/>' +
+      (pct ? '<circle r="' + R + '" cx="40" cy="40" fill="none" stroke="' + col + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (C * v / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 40 40)"/>' : '') +
+      '<text x="40" y="45" text-anchor="middle" font-size="17">' + (pct == null ? '—' : v + '%') + '</text></svg>';
+  }
+  function lvDonut(T) {
+    const parts = [['present', '#22c55e'], ['absent', '#ef4444'], ['leave', '#f59e0b']], R = 54, C = 2 * Math.PI * R; let off = 0;
+    const arcs = T.students ? parts.map(([k, col]) => { const len = C * T[k] / T.students, a = '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 70 70)"/>'; off += len; return a; }).join('') : '';
+    return '<svg viewBox="0 0 140 140" class="lv-donut" width="170" height="170" role="img" aria-label="Students present ' + (T.att == null ? 'not yet' : T.att + '%') + '"><circle r="' + R + '" cx="70" cy="70" fill="none" stroke="#21395a" stroke-width="22"/>' + arcs +
+      '<text x="70" y="70" text-anchor="middle" font-size="24" font-weight="800">' + (T.att == null ? '—' : T.att + '%') + '</text><text x="70" y="88" text-anchor="middle" font-size="10" fill="#9db0c8">present</text></svg>';
+  }
+  function lvPaint() {
+    const out = $('lvOut'); if (!out || !lvLast) return;
+    const M = lvModel(lvLast), T = M.T, sig = {};
+    const kpi = (id, v, l, cls) => { sig[id] = String(v); return '<div class="lv-kpi ' + (cls || '') + '" id="' + id + '"><b>' + v + '</b><span>' + l + '</span></div>'; };
+    let h = '<div class="lv-head"><div class="lv-title">📺 Today’s Report — all classes<small>' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + ' · ' + esc(new Date(M.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</small></div>' +
+      '<div class="lv-clock"><b id="lvClock">' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '</b><span>' + (M.cur ? 'Now: Period ' + esc(M.cur) : M.sunday ? 'Sunday' : 'No period running') + '</span></div></div>';
+    if (M.sunday) { out.innerHTML = h + '<div class="lv-box lv-empty">Sunday — no classes today.</div>'; return; }
+    h += '<div class="lv-kpis">' + kpi('lvk-due', T.due, 'lectures due so far') + kpi('lvk-done', T.done, '✅ marked', 'ok') + kpi('lvk-miss', T.miss, '❌ not marked', 'miss') + kpi('lvk-now', T.now, '⏳ on now', 'now') +
+      kpi('lvk-pct', T.pct == null ? '—' : T.pct + '%', 'classes taken', T.pct == null ? '' : T.pct >= 90 ? 'ok' : 'miss') + kpi('lvk-pres', T.present, 'students present', 'ok') + kpi('lvk-abs', T.absent, 'absent', 'miss') + kpi('lvk-rem', T.rem, '📝 remark / leave', 'rem') + '</div>';
+    h += '<div class="lv-grid2"><div>';
+    h += '<div class="lv-box"><div class="lv-h">Classes <small>lectures marked of those due · students present</small></div><div class="lv-cards">' + M.classes.map((c) => {
+      const id = 'lvc-' + c.k; sig[id] = [c.done, c.miss, c.now, c.st.present, c.st.absent].join();
+      const sb = c.st.students ? '<div class="lv-sbar" title="present / absent / leave"><i style="width:' + (100 * c.st.present / c.st.students).toFixed(1) + '%;background:#22c55e"></i><i style="width:' + (100 * c.st.absent / c.st.students).toFixed(1) + '%;background:#ef4444"></i><i style="width:' + (100 * c.st.leave / c.st.students).toFixed(1) + '%;background:#f59e0b"></i></div>' : '';
+      return '<div class="lv-card" id="' + id + '"><b class="lv-cn">' + esc(c.label) + (c.att != null ? '<small>👥 ' + c.att + '% present</small>' : '') + '</b><div class="lv-cb">' + lvRing(c.pct, 74, 'classes taken') + '<div class="lv-cs">' +
+        (c.L.length ? '✅ <i class="g">' + c.done + '</i> of ' + c.due + ' marked<br>' + (c.miss ? '❌ <i class="r">' + c.miss + '</i> not marked<br>' : '') + (c.now ? '⏳ <i class="n">' + c.now + '</i> on now<br>' : '') +
+          (c.st.students ? '👥 <i class="g">' + c.st.present + '</i> P · <i class="r">' + c.st.absent + '</i> A' + (c.st.leave ? ' · ' + c.st.leave + ' L' : '') : '👥 no attendance yet') : (c.err ? '⚠️ ' + esc(c.err) : 'No classes today')) + '</div></div>' + sb + '</div>';
+    }).join('') + '</div></div>';
+    h += '<div class="lv-box"><div class="lv-h">Period by period <small>marked / due · each lecture of a teacher counts once</small></div><div style="overflow-x:auto"><table class="lv-tbl"><tr><th>Class</th>' + LV_PERIODS.map((p) => '<th class="' + (p === M.cur ? 'cur' : '') + '">' + p + '</th>').join('') + '</tr>' +
+      M.classes.filter((c) => c.L.length).map((c) => '<tr><td>' + esc(c.label) + '</td>' + LV_PERIODS.map((p) => { const x = c.per[p], id = 'lvg-' + c.k + '-' + p; sig[id] = x.cls + x.txt; return '<td class="c c-' + x.cls + (p === M.cur ? ' cur' : '') + '" id="' + id + '">' + (x.txt === '' ? '·' : x.txt) + '</td>'; }).join('') + '</tr>').join('') +
+      '</table></div><div class="lv-legend"><span><i style="background:rgba(34,197,94,.6)"></i>all marked</span><span><i style="background:rgba(245,158,11,.6)"></i>some not marked</span><span><i style="background:rgba(239,68,68,.6)"></i>not marked</span><span><i style="background:rgba(56,189,248,.6)"></i>on now</span><span><i style="background:rgba(59,77,102,.8)"></i>later today</span></div></div>';
+    h += '</div><div>';
+    h += '<div class="lv-box" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' + lvDonut(T) + '<div><div class="lv-h" style="margin-bottom:6px">Students today</div><div class="lv-cs" style="line-height:1.8">🟢 Present <b>' + T.present + '</b><br>🔴 Absent <b>' + T.absent + '</b><br>🟠 Leave <b>' + T.leave + '</b><br><small style="color:var(--lv-mut)">in ' + T.done + ' marked lectures (a student counts once per lecture)</small></div></div></div>';
+    const fresh = {}; const seen = lvSeen;
+    h += '<div class="lv-box"><div class="lv-h">⚡ Latest marked <small>newest first</small></div><div class="lv-feed">' + (M.feed.length ? M.feed.slice(0, 14).map((r) => {
+      const id = 'lvf-' + r.key.replace(/[^A-Za-z0-9]/g, '_'), s2 = r.last + '|' + r.present + '|' + r.absent; fresh[id] = s2;
+      const isNew = seen && seen[id] !== s2;
+      return '<div class="lv-fi' + (isNew ? ' lv-flash' : '') + '" id="' + id + '"><b>' + esc(r.last || r.first || '') + '</b><div>' + esc(r.teacher) + ' — ' + esc(normSubj(r.subject)) + '<small>' + esc(r.cl) + ' · ' + esc(compactGroups(r.parts, r.y)) + ' · Period ' + esc(r.period) + ' · <em>' + r.present + ' P</em> / <em class="a">' + r.absent + ' A</em>' + (r.leave ? ' / ' + r.leave + ' L' : '') + '</small></div></div>';
+    }).join('') : '<div class="lv-empty">Nothing marked yet today.</div>') + '</div></div>';
+    const miss = M.missing.filter((x) => x.l.st === 'miss'), now = M.missing.filter((x) => x.l.st === 'now');
+    sig['lvm'] = miss.length + '|' + now.length;
+    h += '<div class="lv-box" id="lvm"><div class="lv-h">❌ Not marked yet <small>' + miss.length + ' over · ' + now.length + ' on now</small></div>' + (M.missing.length ? M.missing.slice(0, 18).map((x) => '<div class="lv-miss' + (x.l.st === 'now' ? ' now' : '') + '"><b>' + esc(x.l.period) + '</b><div>' + esc(x.l.teacher || '—') + ' — ' + esc(normSubj(x.l.subject)) + '<small>' + esc(x.c.label) + ' · ' + esc(compactGroups(x.l.parts, x.c.y)) + (x.l.st === 'now' ? ' · ⏳ on now' : '') + '</small></div></div>').join('') + (M.missing.length > 18 ? '<div class="lv-empty">… and ' + (M.missing.length - 18) + ' more</div>' : '') : '<div class="lv-empty">✅ Every lecture due so far is marked.</div>') + '</div>';
+    h += '</div></div>';
+    out.innerHTML = h;
+    if (lvPrev) Object.keys(sig).forEach((id) => { if (lvPrev[id] !== undefined && lvPrev[id] !== sig[id]) { const el = document.getElementById(id); if (el) el.classList.add('lv-flash'); } });
+    lvPrev = sig; lvSeen = fresh;
+  }
+  function lvStatus() {
+    const el = $('lvStatus'); if (!el) return;
+    const left = Math.max(0, Math.round((lvNextAt - Date.now()) / 1000));
+    el.className = 'lv-status' + (lvErr ? ' err' : '');
+    el.innerHTML = '<span class="lv-dot"></span>' + (lvErr ? '⚠️ ' + esc(lvErr) + ' — trying again' : 'Live') + (lvLast ? ' · updated ' + esc(lvLast.at || '') : '') + (lvBusy ? ' · updating…' : ' · next in ' + left + ' s');
+    const ck = $('lvClock'); if (ck) ck.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  async function lvLoad() {
+    if (lvBusy) return; lvBusy = true; lvStatus();
+    try { const j = await lvFetch(); setBell({ rule: j.rule, periods: j.periods, today: j.today, nowMin: j.nowMin, weekday: j.weekday }); lvLast = j; if (!lvLast.at) lvLast.at = new Date().toLocaleTimeString('en-GB'); lvErr = ''; lvPaint(); }
+    catch (e) { if (recAuthFail(e)) { lvStop(); return; } lvErr = e.offline ? 'No internet' : String(e.message || 'Server busy').replace(/^BUSY:\s*/, '').slice(0, 80); if (!lvLast) $('lvOut').innerHTML = '<div class="lv-empty">⚠️ ' + esc(lvErr) + '</div>'; }
+    lvBusy = false; lvNextAt = Date.now() + LV_EVERY * 1000; lvStatus();
+  }
+  function lvStart() {
+    if (!lvTimer) { lvLoad(); lvTimer = setInterval(() => { if (parseHash().key !== 'board' || bdTab !== 'live') { lvStop(); return; } lvLoad(); }, LV_EVERY * 1000); }
+    if (!lvTick) lvTick = setInterval(lvStatus, 1000);
+  }
+  function lvStop() { clearInterval(lvTimer); clearInterval(lvTick); lvTimer = lvTick = null; if (document.body.classList.contains('tv')) lvTv(false); }
+  async function lvTv(on) {
+    document.body.classList.toggle('tv', on);
+    try { if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+    try { if (on && 'wakeLock' in navigator) lvWake = await navigator.wakeLock.request('screen'); else if (!on && lvWake) { lvWake.release(); lvWake = null; } } catch (e) {}   // keep the office screen awake
+  }
+  window.__lvModel = lvModel;   // for the screen tests
+  $('lvTv').addEventListener('click', () => lvTv(true));
+  $('lvExit').addEventListener('click', () => lvTv(false));
+  $('lvNowBtn').addEventListener('click', () => lvLoad());
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('tv')) lvTv(false); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.classList.contains('tv') && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then((w) => { lvWake = w; }).catch(() => {}); });
 
   /* ---------- v10.6: staff sign-in from the home screen + PIN slips (admins) ---------- */
   function renderSignin() {
