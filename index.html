@@ -5753,8 +5753,8 @@
     try { if (on && 'wakeLock' in navigator) lvWake = await navigator.wakeLock.request('screen'); else if (!on && lvWake) { lvWake.release(); lvWake = null; } } catch (e) {}   // keep the office screen awake
   }
   window.__lvModel = lvModel;   // for the screen tests
-  /* ---------- v16.6: ✨ highlights — every minute the TV screen shows one highlight slide for 15 s, then the live report again ---------- */
-  const HL_EVERY = 60, HL_SHOW = 15;
+  /* ---------- v16.6: ✨ highlights — every minute the TV screen shows one highlight slide for 30 s (v17.0), then the live report again ---------- */
+  const HL_EVERY = 60, HL_SHOW = 30;   // v17.0: every slide stays 30 s, then 30 s of the live report
   let hlOn = store.get('hlOn') !== '0', hlTimer = null, hlHideT = null, hlIdx = 0, hlNotice = 0, hlData = { at: 0, res: {}, use: null };
   async function hlRefresh(force) {   // results, app usage and sports change slowly: once every 30 minutes
     if (!force && Date.now() - hlData.at < 30 * 60e3) return; hlData.at = Date.now();
@@ -5841,7 +5841,7 @@
       : e.photos.map((k, i) => '<img data-key="' + esc(k) + '"' + (i === 0 ? ' class="on"' : '') + ' alt="">').join('') + (e.photos.length > 1 ? '<span class="hl-evcount">📷 ' + e.photos.length + '</span>' : '');
     const html = '<div class="hl-kicker">🎉 College event · ' + esc(new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' +
       '<div class="hl-ev" style="margin-top:.8em"><div class="hl-evpics">' + media + '</div><div><div class="hl-title" style="margin-top:0">' + esc(e.title) + '</div><div class="hl-body">' + linkify(e.caption || '') + '</div></div></div>';
-    return { html, dur: /iframe/.test(media) ? 45 : 15 };
+    return { html, dur: HL_SHOW };
   }
   function hlSlides() {
     const cut = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
@@ -5860,7 +5860,7 @@
     el.style.setProperty('--hl-dur', dur + 's');
     clearInterval(hlEvTimer);
     const pics = el.querySelectorAll('.hl-evpics img');
-    if (pics.length > 1) { let k = 0; hlEvTimer = setInterval(() => { pics[k].classList.remove('on'); k = (k + 1) % pics.length; pics[k].classList.add('on'); }, Math.max(2500, Math.floor(dur * 1000 / pics.length))); }
+    if (pics.length > 1) { let k = 0; hlEvTimer = setInterval(() => { pics[k].classList.remove('on'); k = (k + 1) % pics.length; pics[k].classList.add('on'); }, Math.min(6000, Math.max(3500, Math.floor(dur * 1000 / pics.length)))); }
     el.querySelectorAll('img[data-key]').forEach(async (im) => { try { im.src = await noticeFileData(im.dataset.key); } catch (e) { im.remove(); } });
     el.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
     clearTimeout(hlHideT); hlHideT = setTimeout(hlHide, dur * 1000);
