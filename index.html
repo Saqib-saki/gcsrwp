@@ -393,6 +393,15 @@
   /* v13.5: Principal's dashboard */
   .ds-hero { background: linear-gradient(135deg, #17784a, #0b4429); color: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
   .ds-hero-t { font-weight: 800; font-size: 1.05rem; } .ds-hero-s { opacity: .85; font-size: .8rem; margin-top: 2px; }
+  /* v16.9: college events */
+  .ev-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; } .ev-th { position: relative; width: 88px; height: 66px; border-radius: 10px; overflow: hidden; background: var(--border); }
+  .ev-th img { width: 100%; height: 100%; object-fit: cover; } .ev-th button { position: absolute; top: 2px; right: 2px; border: 0; border-radius: 50%; width: 24px; height: 24px; background: rgba(179,38,30,.92); color: #fff; font-weight: 800; cursor: pointer; }
+  .ev-th.new { outline: 2px dashed var(--green); } .ev-th.gone { opacity: .3; }
+  .hl-ev { display: grid; grid-template-columns: 1.6fr 1fr; gap: 2.5vw; align-items: start; height: 74vh; }
+  .hl-evpics { position: relative; height: 100%; border-radius: 20px; overflow: hidden; background: #0b1626; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .hl-evpics img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.2s; } .hl-evpics img.on { opacity: 1; }
+  .hl-evpics iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .hl-evcount { position: absolute; right: 12px; bottom: 10px; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .8em; }
   /* v16.7: exam / no-class days banner */
   .exam-ban { display: flex; gap: 12px; align-items: center; border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; color: #3b1d00; background: linear-gradient(135deg, #ffe08a, #f2c14e); border: 2px solid #d9a400; box-shadow: 0 6px 18px rgba(217,164,0,.25); animation: exPulse 2.4s ease-in-out infinite; }
   .exam-ban .ex-i { font-size: 1.9rem; } .exam-ban b { display: block; font-size: 1.02rem; } .exam-ban small { display: block; font-size: .85rem; opacity: .9; line-height: 1.4; }
@@ -1103,7 +1112,7 @@
   <section class="view" id="view-manage">
     <div class="card pad" id="mgNotAdmin" style="display:none"><p style="margin:0">Only the Principal and admins can open this page. Sign in with an admin PIN first.</p></div>
     <div id="mgMain">
-      <div class="seg" id="mgTabs"><button data-t="stu" class="on">👥 Students</button><button data-t="tt">🗓️ Timetable</button><button data-t="safe">🛡️ Backups</button><button data-t="hol">📅 Holidays &amp; exams</button></div>
+      <div class="seg" id="mgTabs"><button data-t="stu" class="on">👥 Students</button><button data-t="tt">🗓️ Timetable</button><button data-t="safe">🛡️ Backups</button><button data-t="hol">📅 Holidays &amp; exams</button><button data-t="ev">🎉 Events</button></div>
       <div id="mgStu">
         <div class="card pad">
           <div class="field-row">
@@ -1153,6 +1162,24 @@
           <div class="field"><label for="hlNote">Message on the banner</label><input id="hlNote" maxlength="300" placeholder="e.g. No classes for 1st Year and 2nd Year — December Test."></div>
           <div class="nt-btns"><button class="btn-primary" id="hlSave">Save</button><button class="link-btn" id="hlCancel">Cancel</button></div>
           <div class="tt-error" id="hlErr"></div>
+        </div>
+      </div>
+      <div id="mgEv" style="display:none">
+        <div class="card pad">
+          <p class="screen-title" style="margin-top:0">🎉 College events &amp; functions</p>
+          <p class="note" style="margin-top:0">Pictures and a video of each event are shown as slides on the Principal’s big screen (📺 Today’s Report → Full screen) until the “show until” date. Videos: upload them to YouTube (can be <i>Unlisted</i>) or Google Drive (<i>Anyone with the link</i>) and paste the link here.</p>
+          <div id="evList"></div>
+          <button class="btn-secondary owner-only" id="evAdd" style="width:auto">＋ Add an event</button>
+        </div>
+        <div class="card pad owner-only" id="evForm" style="display:none;margin-top:12px">
+          <p class="screen-title" style="margin-top:0" id="evFormT">Add an event</p>
+          <div class="field"><label for="evTitle">Title</label><input id="evTitle" maxlength="120" placeholder="e.g. Annual Prize Distribution 2026"></div>
+          <div class="field-row"><div class="field"><label for="evDate">Date of the event</label><input id="evDate" type="date"></div><div class="field"><label for="evUntil">Show on the big screen until</label><input id="evUntil" type="date"></div></div>
+          <div class="field"><label for="evCap">A few lines about it</label><textarea id="evCap" rows="3" maxlength="1000" placeholder="e.g. Chief guest, winners, a word of thanks…"></textarea></div>
+          <div class="field"><label>Pictures (up to 12)</label><div class="ev-thumbs" id="evThumbs"></div><input id="evFiles" type="file" accept="image/*" multiple></div>
+          <div class="field"><label for="evVideo">Video link (YouTube or Google Drive, optional)</label><input id="evVideo" placeholder="https://youtu.be/…  or  https://drive.google.com/file/d/…"></div>
+          <div class="nt-btns"><button class="btn-primary" id="evSave">Save</button><button class="link-btn" id="evCancel">Cancel</button></div>
+          <div class="tt-error" id="evErr"></div>
         </div>
       </div>
       <div id="mgSafe" style="display:none">
@@ -5710,7 +5737,7 @@
   }
   async function lvLoad() {
     if (lvBusy) return; lvBusy = true; lvStatus();
-    try { const j = await lvFetch(); if ('noClass' in j) setLiveNC(j.noClass); setBell({ rule: j.rule, periods: j.periods, today: j.today, nowMin: j.nowMin, weekday: j.weekday }); lvLast = j; if (!lvLast.at) lvLast.at = new Date().toLocaleTimeString('en-GB'); lvErr = ''; lvPaint(); }
+    try { const j = await lvFetch(); if ('noClass' in j) setLiveNC(j.noClass); if (Array.isArray(j.events)) hlData.events = j.events; setBell({ rule: j.rule, periods: j.periods, today: j.today, nowMin: j.nowMin, weekday: j.weekday }); lvLast = j; if (!lvLast.at) lvLast.at = new Date().toLocaleTimeString('en-GB'); lvErr = ''; lvPaint(); }
     catch (e) { if (recAuthFail(e)) { lvStop(); return; } lvErr = e.offline ? 'No internet' : String(e.message || 'Server busy').replace(/^BUSY:\s*/, '').slice(0, 80); if (!lvLast) $('lvOut').innerHTML = '<div class="lv-empty">⚠️ ' + esc(lvErr) + '</div>'; }
     lvBusy = false; lvNextAt = Date.now() + LV_EVERY * 1000; lvStatus();
   }
@@ -5804,32 +5831,47 @@
       '<div class="hl-card"><h4>🎓 Students</h4><b class="n b">' + seen + ' / ' + tot + '</b><span>opened it on a phone · ' + sInst + ' installed it</span><div class="hl-bar"><i style="width:' + (tot ? 100 * seen / tot : 0).toFixed(0) + '%;background:#38bdf8"></i></div></div>' +
       '<div class="hl-card"><h4>By class</h4>' + C.map((c) => '<div style="display:flex;justify-content:space-between"><span>' + esc(c.name) + '</span><b>' + c.seen + ' / ' + c.total + '</b></div><div class="hl-bar"><i style="width:' + (c.total ? 100 * c.seen / c.total : 0).toFixed(0) + '%;background:#38bdf8"></i></div>').join('') + '</div></div>');
   }
+  let hlEvIdx = 0, hlEvTimer = null;
+  function hlEventSlide() {
+    const t = todayISO(), soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+    const E = (hlData.events || []).filter((e) => e.until >= t && e.date <= soon && (e.photos.length || e.video)); if (!E.length) return '';
+    const e = E[hlEvIdx++ % E.length];
+    const vid = e.video ? (/^yt:/.test(e.video) ? 'https://www.youtube-nocookie.com/embed/' + e.video.slice(3) + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + e.video.slice(3) + '&rel=0&modestbranding=1' : 'https://drive.google.com/file/d/' + e.video.slice(3) + '/preview') : '';
+    const media = vid && (!e.photos.length || hlEvIdx % 2 === 0) ? '<iframe src="' + esc(vid) + '" allow="autoplay; encrypted-media" allowfullscreen title="' + esc(e.title) + '"></iframe>'
+      : e.photos.map((k, i) => '<img data-key="' + esc(k) + '"' + (i === 0 ? ' class="on"' : '') + ' alt="">').join('') + (e.photos.length > 1 ? '<span class="hl-evcount">📷 ' + e.photos.length + '</span>' : '');
+    const html = '<div class="hl-kicker">🎉 College event · ' + esc(new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' +
+      '<div class="hl-ev" style="margin-top:.8em"><div class="hl-evpics">' + media + '</div><div><div class="hl-title" style="margin-top:0">' + esc(e.title) + '</div><div class="hl-body">' + linkify(e.caption || '') + '</div></div></div>';
+    return { html, dur: /iframe/.test(media) ? 45 : 15 };
+  }
   function hlSlides() {
     const cut = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
     const N = allNotices().filter((n) => String(n.date || '') >= cut).sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3), out = [];
     const note = () => { if (!N.length) return ''; const n = N[hlNotice % N.length]; hlNotice++; return hlNoticeSlide(n); };
-    [note, hlBestSlide, hlSportsSlide, note, hlResultsSlide, hlUsageSlide].forEach((f) => out.push(f));
+    [note, hlBestSlide, hlEventSlide, hlSportsSlide, note, hlResultsSlide, hlEventSlide, hlUsageSlide].forEach((f) => out.push(f));
     return out;
   }
   function hlShowNext() {
     if (!document.body.classList.contains('tv') || !hlOn) return;
-    const F = hlSlides(); let html = '', tries = 0;
-    while (!html && tries < F.length) { try { html = F[hlIdx % F.length](); } catch (e) { html = ''; } hlIdx++; tries++; }
+    const F = hlSlides(); let html = '', tries = 0, dur = HL_SHOW;
+    while (!html && tries < F.length) { try { const r = F[hlIdx % F.length](); if (r && typeof r === 'object') { html = r.html; dur = r.dur || HL_SHOW; } else { html = r; dur = HL_SHOW; } } catch (e) { html = ''; } hlIdx++; tries++; }
     if (!html) return;
     const el = $('hlSlide');
     el.innerHTML = html + '<div class="hl-foot"><span>' + esc(DATA.collegeName || 'GGCS Rawalpindi') + '</span><span>Live report returns in a moment…</span></div><div class="hl-prog"></div>';
-    el.style.setProperty('--hl-dur', HL_SHOW + 's');
+    el.style.setProperty('--hl-dur', dur + 's');
+    clearInterval(hlEvTimer);
+    const pics = el.querySelectorAll('.hl-evpics img');
+    if (pics.length > 1) { let k = 0; hlEvTimer = setInterval(() => { pics[k].classList.remove('on'); k = (k + 1) % pics.length; pics[k].classList.add('on'); }, Math.max(2500, Math.floor(dur * 1000 / pics.length))); }
     el.querySelectorAll('img[data-key]').forEach(async (im) => { try { im.src = await noticeFileData(im.dataset.key); } catch (e) { im.remove(); } });
     el.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
-    clearTimeout(hlHideT); hlHideT = setTimeout(hlHide, HL_SHOW * 1000);
+    clearTimeout(hlHideT); hlHideT = setTimeout(hlHide, dur * 1000);
   }
-  function hlHide() { const el = $('hlSlide'); if (!el) return; el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.classList.remove('on'); }, 900); }
+  function hlHide() { const el = $('hlSlide'); if (!el) return; el.classList.remove('show'); clearInterval(hlEvTimer); setTimeout(() => { if (!el.classList.contains('show')) { el.classList.remove('on'); el.innerHTML = ''; } }, 900); }
   function hlStart() { hlStop(); if (!hlOn) return; hlRefresh(false); hlTimer = setInterval(() => { hlRefresh(false); hlShowNext(); }, HL_EVERY * 1000); }
   function hlStop() { clearInterval(hlTimer); hlTimer = null; clearTimeout(hlHideT); hlHide(); }
   $('hlOnBox').checked = hlOn;
   $('hlOnBox').addEventListener('change', () => { hlOn = $('hlOnBox').checked; try { store.set('hlOn', hlOn ? '1' : '0'); } catch (e) {} if (document.body.classList.contains('tv')) { if (hlOn) hlStart(); else hlStop(); } });
   $('hlSlide').addEventListener('click', hlHide);
-  window.__hl = { show: () => hlShowNext(), refresh: () => hlRefresh(true), data: () => hlData, res: (y) => hlResultsOf(y) };   // for the screen tests
+  window.__hl = { show: () => hlShowNext(), refresh: () => hlRefresh(true), data: () => hlData, res: (y) => hlResultsOf(y), ev: () => hlEventSlide() };   // for the screen tests
   $('lvTv').addEventListener('click', () => lvTv(true));
   $('lvExit').addEventListener('click', () => lvTv(false));
   $('lvNowBtn').addEventListener('click', () => lvLoad());
@@ -7469,6 +7511,7 @@
     if (admin || dutyTT()) t.push('tt');
     if (admin) t.push('safe');
     if (admin) t.push('hol');
+    if (admin) t.push('ev');
     return t;
   }
   function renderManage() {
@@ -7493,7 +7536,8 @@
     $('mgTT').style.display = t === 'tt' ? 'block' : 'none';
     $('mgSafe').style.display = t === 'safe' ? 'block' : 'none';
     $('mgHol').style.display = t === 'hol' ? 'block' : 'none';
-    if (t === 'stu') mgLoad(false); else if (t === 'safe') bkLoad(); else if (t === 'hol') hlPaint(); else ttcPaintList(true);
+    $('mgEv').style.display = t === 'ev' ? 'block' : 'none';
+    if (t === 'stu') mgLoad(false); else if (t === 'safe') bkLoad(); else if (t === 'hol') hlPaint(); else if (t === 'ev') evLoad(); else ttcPaintList(true);
   }
   $('mgTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) mgShowTab(b.dataset.t); });
 
@@ -7528,6 +7572,63 @@
       setLiveNC(j.list); allLecCache = {}; dsCache = {}; dsLast = null; toast(msg + ' — every phone gets it when the app is opened'); $('hlForm').style.display = 'none'; hlPaint(); return true;
     } catch (e) { const m = e.offline ? 'You need internet.' : /Unknown action/.test(e.message) ? 'The server needs the v16.6 update first (paste Code.gs and deploy).' : e.message; if ($('hlForm').style.display === 'block') $('hlErr').textContent = m; else toast(m); return false; }
   }
+  /* ---------- v16.9: 🎉 college events — pictures + a video link, shown on the big screen ---------- */
+  let evData = null, evEdit = null, evDrop = [], evNew = [];
+  const evAddDays = (iso, n) => new Date(new Date(iso + 'T12:00:00').getTime() + n * 864e5).toISOString().slice(0, 10);
+  async function evLoad() {
+    $('evList').innerHTML = '<div class="empty">Loading…</div>';
+    try { evData = (await attApi('events')).events || []; evPaint(); }
+    catch (e) { $('evList').innerHTML = '<div class="tt-error">' + esc(e.offline ? 'You need internet.' : /Unknown action/.test(e.message) ? 'The server needs the v16.7 update first (paste Code.gs and deploy).' : e.message) + '</div>'; }
+  }
+  function evPaint() {
+    const t = todayISO(), own = isOwnerUser();
+    $('evList').innerHTML = (evData || []).length ? evData.map((e) => '<div class="bd-row" style="align-items:center"><div class="bd-main"><div class="bd-t">' + esc(e.title) + ' <small>' + esc(fmtDate(e.date)) + '</small> ' +
+      (e.until >= t ? '<span class="bd-b b-ok">on the big screen until ' + esc(fmtDate(e.until).replace(/\s*\d{4}$/, '')) + '</span>' : '<span class="bd-b b-up">not shown any more</span>') + '</div><div class="bd-s">📷 ' + e.photos.length + ' picture' + (e.photos.length === 1 ? '' : 's') + (e.video ? ' · 🎬 video' : '') + (e.caption ? ' · ' + esc(e.caption.slice(0, 80)) : '') + '</div></div>' +
+      (own ? '<div class="bd-side"><button class="link-btn" data-eve="' + esc(e.id) + '">✏️ Edit</button><button class="link-btn" data-evd="' + esc(e.id) + '" style="color:var(--red)">🗑️ Delete</button></div>' : '') + '</div>').join('') : '<div class="empty">No events yet.</div>';
+    $('evList').querySelectorAll('[data-eve]').forEach((b) => { b.onclick = () => evOpen(evData.find((e) => e.id === b.dataset.eve)); });
+    $('evList').querySelectorAll('[data-evd]').forEach((b) => { b.onclick = async () => {
+      const e = evData.find((x) => x.id === b.dataset.evd); if (!e || !confirm('Delete “' + e.title + '” and its ' + e.photos.length + ' picture(s)? This cannot be undone.')) return;
+      try { await attApi('eventDelete', { id: e.id }); toast('Deleted'); evLoad(); } catch (x) { toast(x.offline ? 'You need internet.' : x.message); } }; });
+  }
+  function evThumbs() {
+    const cur = evEdit ? evEdit.photos : [];
+    $('evThumbs').innerHTML = cur.map((k) => '<div class="ev-th' + (evDrop.indexOf(k) >= 0 ? ' gone' : '') + '"><img data-key="' + esc(k) + '" alt=""><button type="button" data-k="' + esc(k) + '" title="Remove">✕</button></div>').join('') +
+      evNew.map((f, i) => '<div class="ev-th new"><img src="' + f.url + '" alt=""><button type="button" data-n="' + i + '" title="Remove">✕</button></div>').join('');
+    $('evThumbs').querySelectorAll('img[data-key]').forEach(async (im) => { try { im.src = await noticeFileData(im.dataset.key); } catch (e) {} });
+    $('evThumbs').querySelectorAll('button[data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k, i = evDrop.indexOf(k); if (i >= 0) evDrop.splice(i, 1); else evDrop.push(k); evThumbs(); }; });
+    $('evThumbs').querySelectorAll('button[data-n]').forEach((b) => { b.onclick = () => { URL.revokeObjectURL(evNew[+b.dataset.n].url); evNew.splice(+b.dataset.n, 1); evThumbs(); }; });
+  }
+  function evOpen(e) {
+    evEdit = e || null; evDrop = []; evNew.forEach((f) => URL.revokeObjectURL(f.url)); evNew = [];
+    $('evFormT').textContent = e ? 'Change “' + e.title + '”' : 'Add an event';
+    $('evTitle').value = e ? e.title : ''; $('evDate').value = e ? e.date : todayISO(); $('evUntil').value = e ? e.until : evAddDays(todayISO(), 30); $('evCap').value = e ? e.caption : '';
+    $('evVideo').value = e && e.video ? (/^yt:/.test(e.video) ? 'https://youtu.be/' + e.video.slice(3) : 'https://drive.google.com/file/d/' + e.video.slice(3) + '/view') : ''; $('evErr').textContent = ''; $('evFiles').value = '';
+    evThumbs(); $('evForm').style.display = 'block'; $('evForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('evAdd').addEventListener('click', () => evOpen(null));
+  $('evCancel').addEventListener('click', () => { $('evForm').style.display = 'none'; });
+  $('evDate').addEventListener('change', () => { if (!evEdit && $('evDate').value) $('evUntil').value = evAddDays($('evDate').value, 30); });
+  $('evFiles').addEventListener('change', () => { [...$('evFiles').files].forEach((f) => { if (/^image\//.test(f.type)) evNew.push({ file: f, url: URL.createObjectURL(f) }); }); $('evFiles').value = ''; evThumbs(); });
+  $('evSave').addEventListener('click', async () => {
+    const title = $('evTitle').value.trim(); $('evErr').textContent = '';
+    if (!title) { $('evErr').textContent = 'Write the title of the event.'; return; }
+    const keep = (evEdit ? evEdit.photos.length - evDrop.length : 0);
+    if (keep + evNew.length > 12) { $('evErr').textContent = 'At most 12 pictures per event — remove ' + (keep + evNew.length - 12) + '.'; return; }
+    if (!evNew.length && !keep && !$('evVideo').value.trim()) { $('evErr').textContent = 'Add at least one picture or a video link.'; return; }
+    const btn = $('evSave'); btn.disabled = true;
+    try {
+      btn.textContent = 'Saving…';
+      const j = await attApi('eventSave', { id: evEdit ? evEdit.id : '', title, date: $('evDate').value, until: $('evUntil').value, caption: $('evCap').value, video: $('evVideo').value.trim(), removePhotos: evDrop });
+      for (let i = 0; i < evNew.length; i++) {
+        btn.textContent = 'Uploading picture ' + (i + 1) + ' of ' + evNew.length + '…';
+        const data = await shrinkNoticeImage(evNew[i].file);
+        await attApi('eventPhoto', { id: j.event.id, photo: { type: 'image/jpeg', name: evNew[i].file.name.replace(/\.[^.]+$/, '') + '.jpg', data } });
+      }
+      toast(j.edited ? 'Event saved' : 'Event added — it shows on the big screen'); $('evForm').style.display = 'none'; evNew = []; evLoad();
+    } catch (e) { $('evErr').textContent = e.offline ? 'You need internet.' : /Unknown action/.test(e.message) ? 'The server needs the v16.7 update first (paste Code.gs and deploy).' : e.message; }
+    btn.disabled = false; btn.textContent = 'Save';
+  });
+
   $('hlAdd').addEventListener('click', () => hlOpen(null));
   $('hlCancel').addEventListener('click', () => { $('hlForm').style.display = 'none'; });
   $('hlAll').addEventListener('click', () => { $('hlCls').querySelectorAll('input').forEach((i) => { i.checked = true; }); });
