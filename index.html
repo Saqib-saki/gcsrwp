@@ -6252,11 +6252,17 @@
     h += '<div class="card pad ds-rep"><div class="ds-h">📄 Report: teachers not taking regular classes</div><div class="field-row">' +
       '<div class="field"><label for="dsRepRule">Include teachers with</label><select id="dsRepRule"><option value="t90">Classes taken below 90%</option><option value="t80" selected>Classes taken below 80%</option><option value="t70">Classes taken below 70%</option><option value="m3">3 or more lectures not marked</option><option value="m1">Any lecture not marked</option><option value="na">Rating: needs attention</option></select></div></div>' +
       '<div class="btn-row"><button class="btn-primary" id="dsRepGo">🖨 Make the report (print / PDF)</button><button class="btn-secondary" id="dsRepCsv">⬇ Excel (CSV)</button></div><p class="note" id="dsRepNote" style="margin-bottom:0"></p></div>';
+    // v17.1: 🏆 Best Teacher award certificates — top teachers by the rating, for the period and classes chosen above
+    h += '<div class="card pad ds-rep"><div class="ds-h">🏆 Best Teacher award certificates</div><div class="field-row">' +
+      '<div class="field"><label for="dsAwN">How many awards</label><select id="dsAwN"><option value="3">Top 3</option><option value="5" selected>Top 5</option><option value="10">Top 10</option></select></div>' +
+      '<div class="field"><label for="dsAwMin">Only teachers with at least</label><select id="dsAwMin"><option value="10">10 lectures due</option><option value="20" selected>20 lectures due</option><option value="40">40 lectures due</option></select></div></div>' +
+      '<div id="dsAwList"></div><div class="btn-row"><button class="btn-primary" id="dsAwGo">🖨 Print the certificates (A4)</button></div><p class="note" id="dsAwNote" style="margin-bottom:0"></p></div>';
     h += '<p class="note">Counted: timetable lectures whose period has ended, one per teacher per period (a class taught to several groups together is one lecture; it counts as not marked if any group was missed). Days on which nobody in the college marked attendance are treated as holidays; CTI classes are left out. ' + DS_ICON.ok + ' saved during the period (or within 15 min after it / offline on the phone) · ' + DS_ICON.same + ' saved later the same day · ' + DS_ICON.later + ' saved on a later day.</p>';
     $('dsOut').innerHTML = h;
     ['dsQ', 'dsSort', 'dsBand'].forEach((id) => $(id).addEventListener(id === 'dsQ' ? 'input' : 'change', dsPaintList));
     $('dsRepRule').onchange = dsRepCount; dsRepCount();
     $('dsRepGo').onclick = dsReport; $('dsRepCsv').onclick = dsReportCsv;
+    $('dsAwN').onchange = dsAwPaint; $('dsAwMin').onchange = dsAwPaint; $('dsAwGo').onclick = dsAwPrint; dsAwPaint();
     $('dsOut').querySelectorAll('.ds-pod').forEach((b) => { b.onclick = () => { dsOpen = b.dataset.t; $('dsQ').value = ''; $('dsBand').value = ''; dsPaintList(); const r = $('dsList').querySelector('[data-t="' + CSS.escape(dsOpen) + '"]'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; });
     $('dsOut').querySelectorAll('.ds-dayhit').forEach((r) => { r.onclick = () => { const d = r.dataset.day; $('bdDate').value = d; if (D.years.length === 1) { bdYear = yk(D.years[0]); document.querySelectorAll('#bdYearSeg button').forEach((x) => x.classList.toggle('on', yk(x.dataset.y) === bdYear)); } showBdTab('day'); window.scrollTo(0, 0); }; });
     dsPaintList();
@@ -6301,6 +6307,45 @@
     return D.teachers.filter(ok).sort((a, b) => (a.rate.taken || 0) - (b.rate.taken || 0) || b.miss - a.miss);
   }
   function dsRepCount() { if (!dsLast) return; const n = dsRepList().length; $('dsRepNote').textContent = n ? n + ' teacher' + (n === 1 ? '' : 's') + ' will be in the report.' : 'No teacher matches — everyone is above this level. 👍'; }
+  /* ---------- v17.1: Best Teacher award certificates ---------- */
+  const AW_POS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+  function dsAwards() {
+    const d = dsLast; if (!d) return [];
+    const n = Number($('dsAwN').value) || 5, min = Number($('dsAwMin').value) || 20;
+    return d.teachers.filter((e) => e.rate && e.rate.score !== null && e.due >= min)
+      .sort((a, b) => b.rate.score - a.rate.score || (b.rate.taken || 0) - (a.rate.taken || 0) || b.due - a.due).slice(0, n);
+  }
+  function dsAwPaint() {
+    const d = dsLast, L = dsAwards(); if (!d || !$('dsAwList')) return;
+    const allCls = d.years.length > 1, sinceLaunch = d.from <= APP_LAUNCH;
+    $('dsAwList').innerHTML = L.length ? '<ol class="aw-list" style="margin:6px 0 10px;padding-left:1.4em;line-height:1.7">' + L.map((e, i) => '<li><b>' + esc(e.name) + '</b> — ' + Math.round(e.rate.score) + ' / 100 ' + dsStars(e.rate.stars) +
+      ' <small class="sp-sub">classes taken ' + dsPct(e.rate.taken) + ' · marked in class ' + dsPct(e.rate.ontime) + (e.rate.ra !== null ? ' · results ' + dsPct(e.rate.ra) : '') + ' · ' + e.due + ' lectures</small></li>').join('') + '</ol>' : '<div class="empty">No teacher has enough lectures in this period.</div>';
+    $('dsAwNote').innerHTML = (!allCls || !sinceLaunch ? '⚠️ For the awards “since the app started”, choose <b>Classes: All classes</b> and <b>Period: Since 8 Oct</b> at the top, then Refresh. ' : '') +
+      'Ranked by the app’s teacher rating (70% classes taken and marked in class, 30% their students’ results). Showing: ' + esc(d.cls) + ', ' + esc(fmtDate(d.from)) + ' – ' + esc(fmtDate(d.to)) + '.';
+  }
+  function dsAwPrint() {
+    const d = dsLast, L = dsAwards(); if (!d || !L.length) { toast('No teacher to award in this period'); return; }
+    const col = DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi', pr = DATA.patron || 'Prof. Dr. Athar Qaseem';
+    const per = fmtDate(d.from < APP_LAUNCH ? APP_LAUNCH : d.from) + ' – ' + fmtDate(d.to > todayISO() ? todayISO() : d.to);
+    const css = '@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#1a1a1a}.c{width:297mm;height:210mm;box-sizing:border-box;padding:11mm;page-break-after:always}' +
+      '.f{height:100%;box-sizing:border-box;border:3.5mm solid #10345c;outline:1.2mm solid #c9a227;outline-offset:-6.5mm;padding:13mm 20mm;text-align:center;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 35%,#fffdf5,#fff 60%)}' +
+      '.lg{display:flex;justify-content:space-between;align-items:center;width:100%}.lg img{height:25mm}.col{font-size:16pt;font-weight:bold;color:#10345c;letter-spacing:.5px}.col small{display:block;font-size:10.5pt;color:#7a5b00;font-weight:normal;letter-spacing:2px;margin-top:1mm}' +
+      '.md{font-size:38pt;margin-top:3mm;line-height:1}.ti{font-size:36pt;color:#10345c;margin:2mm 0 0;font-weight:bold;letter-spacing:1.5px}.po{display:inline-block;margin-top:2mm;background:#c9a227;color:#fff;border-radius:20px;padding:1mm 7mm;font-family:Arial,sans-serif;font-size:12pt;font-weight:bold;letter-spacing:1px}' +
+      '.gl{font-size:14pt;color:#555;font-style:italic;margin-top:5mm}.nm{font-size:30pt;font-weight:bold;margin:3mm 0 1mm;border-bottom:1px solid #999;padding:0 14mm 2mm;color:#0b2440}.sb{font-size:11.5pt;color:#555}' +
+      '.tx{font-size:14pt;margin-top:4mm;line-height:1.6;max-width:225mm}.st{display:flex;gap:8mm;justify-content:center;margin-top:3mm;font-family:Arial,sans-serif;font-size:10.5pt;color:#333}.st b{display:block;font-size:15pt;color:#10345c}' +
+      '.sg{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:auto;font-size:12pt}.sg .dt{font-size:10.5pt;color:#555;text-align:left}.sg .p{border-top:1px solid #333;padding-top:2mm;width:75mm}';
+    const body = L.map((e, i) => {
+      const subj = Object.keys(e.subj || {}).slice(0, 4).join(', ');
+      return '<div class="c"><div class="f"><div class="lg"><img src="' + spAbs('icons/hed-logo.png') + '" onerror="this.style.visibility=\'hidden\'"><div class="col">' + esc(col) + '<small>HIGHER EDUCATION DEPARTMENT · PUNJAB</small></div><img src="' + spAbs('icons/college-logo.png') + '" onerror="this.style.visibility=\'hidden\'"></div>' +
+        '<div class="md">' + (['🥇', '🥈', '🥉'][i] || '🏅') + '</div><div class="ti">Best Teacher Award</div><div class="po">' + AW_POS[i].toUpperCase() + ' POSITION</div>' +
+        '<div class="gl">This certificate is proudly presented to</div><div class="nm">' + esc(e.name) + '</div>' + (subj ? '<div class="sb">' + esc(subj) + '</div>' : '') +
+        '<div class="tx">in recognition of outstanding dedication to teaching — regular classes, attendance marked in class and the progress of students — from <b>' + esc(per) + '</b>, as recorded in the college app <b>GGCS RWP</b>.</div>' +
+        '<div class="st"><div><b>' + dsPct(e.rate.taken) + '</b>classes taken</div><div><b>' + dsPct(e.rate.ontime) + '</b>marked in class</div>' + (e.rate.ra !== null ? '<div><b>' + dsPct(e.rate.ra) + '</b>students’ average</div>' : '') + '<div><b>' + e.due + '</b>lectures</div></div>' +
+        '<div class="sg"><div class="dt">Date: ' + esc(fmtDate(todayISO())) + '</div><div class="p">' + esc(pr) + '<br>Principal</div></div></div></div>';
+    }).join('');
+    spPrintWin('Best Teacher Award certificates', css, body);
+  }
+  window.__dsAw = { set: (d) => { dsLast = d; dsAwPaint(); }, print: () => dsAwPrint() };   // for tests
   function dsReport(ev, onlyKey) {
     const D = dsLast; if (!D) return;
     const list = onlyKey ? D.teachers.filter((e) => e.k === onlyKey) : dsRepList();
