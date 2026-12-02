@@ -1103,7 +1103,7 @@
   <section class="view" id="view-manage">
     <div class="card pad" id="mgNotAdmin" style="display:none"><p style="margin:0">Only the Principal and admins can open this page. Sign in with an admin PIN first.</p></div>
     <div id="mgMain">
-      <div class="seg" id="mgTabs"><button data-t="stu" class="on">👥 Students</button><button data-t="tt">🗓️ Timetable</button><button data-t="safe">🛡️ Backups</button></div>
+      <div class="seg" id="mgTabs"><button data-t="stu" class="on">👥 Students</button><button data-t="tt">🗓️ Timetable</button><button data-t="safe">🛡️ Backups</button><button data-t="hol">📅 Holidays &amp; exams</button></div>
       <div id="mgStu">
         <div class="card pad">
           <div class="field-row">
@@ -1136,6 +1136,24 @@
         <div class="card pad" id="ttcForm" style="display:none"></div>
         <div id="ttcOld" style="display:none"><div class="section-title">Older changes made in the app (still in use — better delete them and change the sheet)</div>
         <div class="card" id="ttcList"></div></div>
+      </div>
+      <div id="mgHol" style="display:none">
+        <div class="card pad">
+          <p class="screen-title" style="margin-top:0">📅 Holidays, tests &amp; exams — days with no classes</p>
+          <p class="note" style="margin-top:0">On these days the chosen classes are <b>not counted</b> on the Principal’s Board, weekly report, teacher ratings and the big screen, and a gold banner shows on the home screen (3 days before it starts), in Mark Attendance and on the big screen. It ends by itself after the last day.</p>
+          <div id="hlList"></div>
+          <button class="btn-secondary owner-only" id="hlAdd" style="width:auto">＋ Add holiday / test / exam days</button>
+        </div>
+        <div class="card pad owner-only" id="hlForm" style="display:none;margin-top:12px">
+          <p class="screen-title" style="margin-top:0" id="hlFormT">Add days</p>
+          <div class="field"><label for="hlTitle">Title</label><input id="hlTitle" maxlength="60" placeholder="e.g. December Test · Winter vacation · Eid holidays"></div>
+          <div class="field-row"><div class="field"><label for="hlFrom">From</label><input id="hlFrom" type="date"></div><div class="field"><label for="hlTo">To (last day)</label><input id="hlTo" type="date"></div></div>
+          <div class="field"><label>Classes with no classes on these days</label><div class="hl-cls" id="hlCls"></div><button class="link-btn" id="hlAll" style="margin:4px 0 0">Tick all classes</button></div>
+          <div class="field"><label>Icon</label><div class="hl-icons" id="hlIcons"></div></div>
+          <div class="field"><label for="hlNote">Message on the banner</label><input id="hlNote" maxlength="300" placeholder="e.g. No classes for 1st Year and 2nd Year — December Test."></div>
+          <div class="nt-btns"><button class="btn-primary" id="hlSave">Save</button><button class="link-btn" id="hlCancel">Cancel</button></div>
+          <div class="tt-error" id="hlErr"></div>
+        </div>
       </div>
       <div id="mgSafe" style="display:none">
         <div class="card pad">
@@ -1603,7 +1621,7 @@
         <div class="field"><label for="ntBody">Message</label><textarea id="ntBody" rows="5" maxlength="5000" placeholder="Write the notice here. Web links become clickable."></textarea></div>
         <div class="field-row">
           <div class="field"><label for="ntDate">Date</label><input id="ntDate" type="date"></div>
-          <div class="field nt-pin"><label><input type="checkbox" id="ntPinned"> 📌 Pin to top</label></div>
+          <div class="field nt-pin"><label><input type="checkbox" id="ntPinned"> 📌 Pin to top</label><label style="margin-top:6px"><input type="checkbox" id="ntHl"> ⭐ Highlight — gold banner on everyone’s home screen for 14 days</label></div>
         </div>
         <div class="field"><label for="ntFile">Picture or PDF (optional)</label><input id="ntFile" type="file" accept="image/*,application/pdf"></div>
         <div class="note" id="ntFileNow" style="display:none"></div>
@@ -1876,6 +1894,7 @@
       const res = await fetch(DATA.attendanceApi, { method: 'POST', body: JSON.stringify({ action: 'boot', ttVer: TTS && TTS.ver ? TTS.ver : '' }) });
       const j = await res.json(); if (!j || !j.ok || !j.notices) throw new Error('old server');
       try { store.set('bootAt', String(Date.now())); } catch (e) {}
+      if ('noClass' in j) setLiveNC(j.noClass);
       ttcAt = ttsAt = Date.now();
       applyLiveNotices(j.notices);
       let ch = false;
@@ -1897,7 +1916,7 @@
   }
 
   function renderHome() {
-    try { $('examBan').innerHTML = examBanHtml(3); } catch (e) {}
+    try { $('examBan').innerHTML = noticeBanHtml() + examBanHtml(3); } catch (e) {}
     if ($('boardBtn')) $('boardBtn').style.display = DATA.attendanceApi && isAdminUser() ? 'flex' : 'none';
     if ($('recordsBtn')) $('recordsBtn').style.display = DATA.attendanceApi && isAdminUser() ? 'flex' : 'none';
     if ($('resultsBtn')) $('resultsBtn').style.display = DATA.attendanceApi && attAuth && attAuth.role === 'Controller' ? 'flex' : 'none';
@@ -3050,7 +3069,7 @@
     $('ntFormTitle').textContent = n ? 'Edit notice' : 'New notice';
     $('ntSave').textContent = n ? 'Save changes' : 'Post';
     $('ntTitle').value = n ? n.title : ''; $('ntBody').value = n ? n.body || '' : '';
-    $('ntDate').value = n ? n.date : todayISO(); $('ntPinned').checked = !!(n && n.pinned);
+    $('ntDate').value = n ? n.date : todayISO(); $('ntPinned').checked = !!(n && n.pinned); $('ntHl').checked = !!(n && n.highlight);
     $('ntFile').value = ''; $('ntErr').textContent = '';
     const has = n && (n.image || n.imageKey || n.file);
     $('ntFileNow').style.display = has ? 'block' : 'none';
@@ -3080,7 +3099,7 @@
     const title = $('ntTitle').value.trim();
     $('ntErr').textContent = '';
     if (!title) { $('ntErr').textContent = 'Please write a title.'; return; }
-    const payload = { title, body: $('ntBody').value, date: $('ntDate').value, pinned: $('ntPinned').checked };
+    const payload = { title, body: $('ntBody').value, date: $('ntDate').value, pinned: $('ntPinned').checked || $('ntHl').checked, highlight: $('ntHl').checked };
     if (ntEditId) { payload.id = ntEditId; if ($('ntRemoveFile') && $('ntRemoveFile').checked) payload.removeFile = true; }
     const file = $('ntFile').files && $('ntFile').files[0];
     $('ntSave').disabled = true; const label = $('ntSave').textContent; $('ntSave').textContent = file ? 'Uploading…' : 'Saving…';
@@ -5412,15 +5431,30 @@
   const sameSubj = (a, b) => normSubj(a).toLowerCase() === normSubj(b).toLowerCase();
   /** match the lectures saved on one date to the timetable; returns {items, extra} */
   /* v16.7: test / exam days with no classes (data.json "noClassDays": from, to, classes ['1','2','DIT','B1'…], title, note) */
+  /* v16.8: the owner sets these in Manage → 📅 Holidays & exams (server list); until the first save, data.json's list is used */
+  let liveNC; try { const v = store.get('noClassLive'); liveNC = v ? JSON.parse(v) : undefined; } catch (e) { liveNC = undefined; }
+  const ncList = () => (Array.isArray(liveNC) ? liveNC : (DATA.noClassDays || []));
+  function setLiveNC(v) {
+    if (v === undefined) return false;   // older server: nothing sent
+    const before = JSON.stringify(liveNC === undefined ? null : liveNC); liveNC = v === null ? undefined : v;
+    try { store.set('noClassLive', v === null ? '' : JSON.stringify(v)); } catch (e) {}
+    const ch = before !== JSON.stringify(v); if (ch && parseHash().key === 'home') renderHome();
+    return ch;
+  }
   function noClassOf(y, date, group) {
     const k = String(yk(y)) === '1' && group === 'D' ? 'DIT' : String(yk(y));
-    return (DATA.noClassDays || []).find((p) => date >= p.from && date <= p.to && (p.classes || []).indexOf(k) >= 0) || null;
+    return ncList().find((p) => date >= p.from && date <= p.to && (p.classes || []).indexOf(k) >= 0) || null;
   }
   const exDates = (p) => { const f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); return p.from === p.to ? f(p.from) : f(p.from) + ' – ' + f(p.to); };
   /** banners for periods running now (or starting within `ahead` days) */
+  function noticeBanHtml() {
+    const t = todayISO(), back = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    return allNotices().filter((n) => n.highlight && n.live && String(n.date || '') >= back && String(n.date || '') <= t).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 2)
+      .map((n) => '<button class="exam-ban nb" data-go="/notices" style="width:100%;text-align:left;font:inherit;cursor:pointer"><span class="ex-i">📢</span><span><b>' + esc(n.title) + '</b><small>' + esc(String(n.body || '').replace(/\s+/g, ' ').slice(0, 140)) + (String(n.body || '').length > 140 ? '…' : '') + ' · <u>Read the notice</u></small></span></button>').join('');
+  }
   function examBanHtml(ahead) {
     const t = todayISO(), soon = new Date(Date.now() + (ahead || 0) * 864e5).toISOString().slice(0, 10);
-    const L = (DATA.noClassDays || []).filter((p) => p.to >= t && p.from <= soon);
+    const L = ncList().filter((p) => p.to >= t && p.from <= soon);
     return L.map((p) => '<div class="exam-ban"><span class="ex-i">' + esc(p.icon || '📝') + '</span><span><b>' + esc(p.title) + ' · ' + esc(exDates(p)) + (p.from <= t ? ' · on now' : ' · starts soon') + '</b><small>' + esc(p.note || '') + '</small></span></div>').join('');
   }
   function boardDay(date, rows, info, y) {
@@ -5676,7 +5710,7 @@
   }
   async function lvLoad() {
     if (lvBusy) return; lvBusy = true; lvStatus();
-    try { const j = await lvFetch(); setBell({ rule: j.rule, periods: j.periods, today: j.today, nowMin: j.nowMin, weekday: j.weekday }); lvLast = j; if (!lvLast.at) lvLast.at = new Date().toLocaleTimeString('en-GB'); lvErr = ''; lvPaint(); }
+    try { const j = await lvFetch(); if ('noClass' in j) setLiveNC(j.noClass); setBell({ rule: j.rule, periods: j.periods, today: j.today, nowMin: j.nowMin, weekday: j.weekday }); lvLast = j; if (!lvLast.at) lvLast.at = new Date().toLocaleTimeString('en-GB'); lvErr = ''; lvPaint(); }
     catch (e) { if (recAuthFail(e)) { lvStop(); return; } lvErr = e.offline ? 'No internet' : String(e.message || 'Server busy').replace(/^BUSY:\s*/, '').slice(0, 80); if (!lvLast) $('lvOut').innerHTML = '<div class="lv-empty">⚠️ ' + esc(lvErr) + '</div>'; }
     lvBusy = false; lvNextAt = Date.now() + LV_EVERY * 1000; lvStatus();
   }
@@ -7434,6 +7468,7 @@
     if (admin || dutyAnyStu()) t.push('stu');
     if (admin || dutyTT()) t.push('tt');
     if (admin) t.push('safe');
+    if (admin) t.push('hol');
     return t;
   }
   function renderManage() {
@@ -7457,9 +7492,57 @@
     $('mgStu').style.display = t === 'stu' ? 'block' : 'none';
     $('mgTT').style.display = t === 'tt' ? 'block' : 'none';
     $('mgSafe').style.display = t === 'safe' ? 'block' : 'none';
-    if (t === 'stu') mgLoad(false); else if (t === 'safe') bkLoad(); else ttcPaintList(true);
+    $('mgHol').style.display = t === 'hol' ? 'block' : 'none';
+    if (t === 'stu') mgLoad(false); else if (t === 'safe') bkLoad(); else if (t === 'hol') hlPaint(); else ttcPaintList(true);
   }
   $('mgTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) mgShowTab(b.dataset.t); });
+
+  /* ---------- v16.8: 📅 Holidays & exams — the owner sets days with no classes (server: noClassSet, whole list) ---------- */
+  const HL_CLS = [['1', '1st Year'], ['DIT', 'DIT'], ['2', '2nd Year'], ['B1', 'BS 1st'], ['B3', 'BS 3rd'], ['B5', 'BS 5th'], ['B7', 'BS 7th']];
+  const HL_ICONS = ['📝', '🖊️', '🏖️', '🕌', '🎉', '❄️', '🏆', '📢'];
+  let hlEditId = '', hlIcon = '📝';
+  const hlClsLabel = (cs) => (cs.length === HL_CLS.length ? 'All classes' : HL_CLS.filter((c) => cs.indexOf(c[0]) >= 0).map((c) => c[1]).join(', '));
+  function hlPaint() {
+    const t = todayISO(), L = ncList().slice().sort((a, b) => a.from.localeCompare(b.from)), own = isOwnerUser();
+    $('hlList').innerHTML = L.length ? L.map((p) => '<div class="bd-row" style="align-items:center"><div class="bd-main"><div class="bd-t">' + esc((p.icon || '📝') + ' ' + p.title) + ' <small>' + esc(exDates(p)) + '</small> ' +
+      (p.to < t ? '<span class="bd-b b-up">over</span>' : p.from <= t ? '<span class="bd-b b-now">on now</span>' : '<span class="bd-b b-ok">coming</span>') + '</div><div class="bd-s">' + esc(hlClsLabel(p.classes || [])) + (p.note ? ' · ' + esc(p.note) : '') + '</div></div>' +
+      (own ? '<div class="bd-side"><button class="link-btn" data-hle="' + esc(p.id || '') + '" data-hlk="' + esc(p.from + '|' + p.title) + '">✏️ Edit</button><button class="link-btn" data-hld="' + esc(p.from + '|' + p.title) + '" style="color:var(--red)">🗑️ Remove</button></div>' : '') + '</div>').join('') :
+      '<div class="empty">No holidays or exam days set.</div>';
+    $('hlList').querySelectorAll('[data-hle]').forEach((b) => { b.onclick = () => hlOpen(ncList().find((p) => p.from + '|' + p.title === b.dataset.hlk)); });
+    $('hlList').querySelectorAll('[data-hld]').forEach((b) => { b.onclick = async () => {
+      const p = ncList().find((x) => x.from + '|' + x.title === b.dataset.hld); if (!p || !confirm('Remove “' + p.title + '” (' + exDates(p) + ')? Classes on those days will be counted again.')) return;
+      await hlSaveList(ncList().filter((x) => x !== p), 'Removed'); }; });
+  }
+  function hlOpen(p) {
+    hlEditId = p ? p.from + '|' + p.title : ''; hlIcon = (p && p.icon) || '📝';
+    $('hlFormT').textContent = p ? 'Change “' + p.title + '”' : 'Add holiday / test / exam days';
+    $('hlTitle').value = p ? p.title : ''; $('hlFrom').value = p ? p.from : ''; $('hlTo').value = p ? p.to : ''; $('hlNote').value = p ? p.note || '' : ''; $('hlErr').textContent = '';
+    $('hlCls').innerHTML = HL_CLS.map((c) => '<label class="sp-only" style="display:inline-flex;margin:0 14px 6px 0"><input type="checkbox" value="' + c[0] + '"' + (p && (p.classes || []).indexOf(c[0]) >= 0 ? ' checked' : '') + '> ' + c[1] + '</label>').join('');
+    const paintI = () => { $('hlIcons').innerHTML = HL_ICONS.map((i) => '<button type="button" class="chip' + (i === hlIcon ? ' on' : '') + '" data-i="' + i + '" style="font-size:1.3rem;margin:0 6px 6px 0;padding:4px 10px;border-radius:10px;border:2px solid ' + (i === hlIcon ? 'var(--navy)' : 'var(--border)') + ';background:var(--card-bg)">' + i + '</button>').join(''); $('hlIcons').querySelectorAll('button').forEach((b) => { b.onclick = () => { hlIcon = b.dataset.i; paintI(); }; }); };
+    paintI();
+    $('hlForm').style.display = 'block'; $('hlForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function hlSaveList(list, msg) {
+    try {
+      const j = await attApi('noClassSet', { list: list.map((x) => ({ id: x.id, from: x.from, to: x.to, classes: x.classes, title: x.title, icon: x.icon, note: x.note })) });
+      setLiveNC(j.list); allLecCache = {}; dsCache = {}; dsLast = null; toast(msg + ' — every phone gets it when the app is opened'); $('hlForm').style.display = 'none'; hlPaint(); return true;
+    } catch (e) { const m = e.offline ? 'You need internet.' : /Unknown action/.test(e.message) ? 'The server needs the v16.6 update first (paste Code.gs and deploy).' : e.message; if ($('hlForm').style.display === 'block') $('hlErr').textContent = m; else toast(m); return false; }
+  }
+  $('hlAdd').addEventListener('click', () => hlOpen(null));
+  $('hlCancel').addEventListener('click', () => { $('hlForm').style.display = 'none'; });
+  $('hlAll').addEventListener('click', () => { $('hlCls').querySelectorAll('input').forEach((i) => { i.checked = true; }); });
+  $('hlFrom').addEventListener('change', () => { if (!$('hlTo').value || $('hlTo').value < $('hlFrom').value) $('hlTo').value = $('hlFrom').value; });
+  $('hlSave').addEventListener('click', async () => {
+    const title = $('hlTitle').value.trim(), from = $('hlFrom').value, to = $('hlTo').value || from, classes = [...$('hlCls').querySelectorAll('input:checked')].map((i) => i.value);
+    $('hlErr').textContent = '';
+    if (!title) { $('hlErr').textContent = 'Write a title, e.g. "December Test".'; return; }
+    if (!from) { $('hlErr').textContent = 'Choose the first day.'; return; }
+    if (to < from) { $('hlErr').textContent = 'The last day is before the first day.'; return; }
+    if (!classes.length) { $('hlErr').textContent = 'Tick at least one class.'; return; }
+    const item = { id: '', from, to, classes, title, icon: hlIcon, note: $('hlNote').value.trim() || ('No classes for ' + hlClsLabel(classes) + ' — ' + title + '.') };
+    const list = ncList().filter((p) => p.from + '|' + p.title !== hlEditId).concat([item]);
+    $('hlSave').disabled = true; await hlSaveList(list, hlEditId ? 'Saved' : 'Added'); $('hlSave').disabled = false;
+  });
 
   /* ---------- v12.3: Backups & data — weekly backup, storage check, close a session ---------- */
   let bkInfo = null, scY = null;
