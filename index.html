@@ -393,6 +393,13 @@
   /* v13.5: Principal's dashboard */
   .ds-hero { background: linear-gradient(135deg, #17784a, #0b4429); color: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
   .ds-hero-t { font-weight: 800; font-size: 1.05rem; } .ds-hero-s { opacity: .85; font-size: .8rem; margin-top: 2px; }
+  /* v16.7: exam / no-class days banner */
+  .exam-ban { display: flex; gap: 12px; align-items: center; border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; color: #3b1d00; background: linear-gradient(135deg, #ffe08a, #f2c14e); border: 2px solid #d9a400; box-shadow: 0 6px 18px rgba(217,164,0,.25); animation: exPulse 2.4s ease-in-out infinite; }
+  .exam-ban .ex-i { font-size: 1.9rem; } .exam-ban b { display: block; font-size: 1.02rem; } .exam-ban small { display: block; font-size: .85rem; opacity: .9; line-height: 1.4; }
+  @keyframes exPulse { 0%, 100% { box-shadow: 0 6px 18px rgba(217,164,0,.25); } 50% { box-shadow: 0 6px 26px rgba(217,164,0,.6); } }
+  .lv .exam-ban { font-size: 1.05em; } .lv-card.exam { border-color: #d9a400; } .lv-card .lv-ex { color: #fcd34d; font-weight: 700; }
+  .c-exam { background: rgba(242,193,78,.16); color: #fcd34d; }
+  .notice.hl, .n-card.hl { border: 2px solid #d9a400 !important; }
   /* v16.5: Today's Report — live big screen */
   .lv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
   .lv-status { font-size: .85rem; color: var(--muted); }
@@ -965,6 +972,7 @@
       <div class="big" id="greetLine">Welcome</div>
       <div class="today" id="todayLine"></div>
     </div>
+    <div id="examBan"></div>
     <div class="grid-tiles">
       <button class="tile" data-go="/timetable">
         <div class="emoji">🗓️</div>
@@ -974,7 +982,7 @@
       <button class="tile tile-hi" data-go="/my">
         <div class="emoji">🎯</div>
         <div class="tlabel">My Attendance &amp; Results</div>
-        <div class="tsub">Roll no. + date of birth</div>
+        <div class="tsub">Roll no. + B-Form digits</div>
       </button>
       <button class="tile" data-go="/notices">
         <span class="badge" id="noticeBadge"></span>
@@ -1167,6 +1175,7 @@
 
   <!-- MARK ATTENDANCE -->
   <section class="view" id="view-att">
+    <div id="attExamBan"></div>
     <div class="pending-banner" id="attPending"><span id="attPendingText"></span><button id="attSendNow">Send now</button></div>
     <div class="pend-list" id="attPendList"></div>
 
@@ -1888,6 +1897,7 @@
   }
 
   function renderHome() {
+    try { $('examBan').innerHTML = examBanHtml(3); } catch (e) {}
     if ($('boardBtn')) $('boardBtn').style.display = DATA.attendanceApi && isAdminUser() ? 'flex' : 'none';
     if ($('recordsBtn')) $('recordsBtn').style.display = DATA.attendanceApi && isAdminUser() ? 'flex' : 'none';
     if ($('resultsBtn')) $('resultsBtn').style.display = DATA.attendanceApi && attAuth && attAuth.role === 'Controller' ? 'flex' : 'none';
@@ -2988,7 +2998,7 @@
       const img = n.imageKey ? '<div class="n-img live"><img class="nt-key-img" data-key="' + esc(n.imageKey) + '" alt="Notice picture (tap to enlarge)"><div class="n-cap nt-loading">Loading picture…</div></div>' : n.image ? (n.live
         ? '<div class="n-img live"><a href="' + esc(n.fileUrl || n.image) + '" target="_blank" rel="noopener"><img class="nt-live-img" src="' + esc(n.image) + '" alt="Notice picture" loading="lazy"></a></div>'
         : '<div class="n-img"><img src="' + esc(n.image) + '" alt="' + esc(n.imageCaption || 'Notice image') + '" loading="lazy">' + (n.imageCaption ? '<div class="n-cap">' + esc(n.imageCaption) + '</div>' : '') + '</div>') : '';
-      return '<article class="notice' + (n.pinned ? ' pinned' : '') + '">' +
+      return '<article class="notice' + (n.pinned ? ' pinned' : '') + (n.highlight ? ' hl' : '') + '">' +
         '<div class="n-date">' + (n.pinned ? '📌 ' : '') + esc(fmtDate(n.date)) +
         (isUnseen(n, seen, ids) ? '<span class="new-dot">NEW</span>' : '') + '</div>' +
         '<div class="n-title">' + esc(n.title) + '</div>' +
@@ -3715,6 +3725,7 @@
   }
 
   function renderAttendance() {
+    try { $('attExamBan').innerHTML = examBanHtml(0); } catch (e) {}
     refreshTTC(); refreshTTS();
     renderPending();
     refreshAllCounts(false);
@@ -5400,10 +5411,22 @@
   const secCompat = (a, b) => a === b || a === 'All' || b === 'All';
   const sameSubj = (a, b) => normSubj(a).toLowerCase() === normSubj(b).toLowerCase();
   /** match the lectures saved on one date to the timetable; returns {items, extra} */
+  /* v16.7: test / exam days with no classes (data.json "noClassDays": from, to, classes ['1','2','DIT','B1'…], title, note) */
+  function noClassOf(y, date, group) {
+    const k = String(yk(y)) === '1' && group === 'D' ? 'DIT' : String(yk(y));
+    return (DATA.noClassDays || []).find((p) => date >= p.from && date <= p.to && (p.classes || []).indexOf(k) >= 0) || null;
+  }
+  const exDates = (p) => { const f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); return p.from === p.to ? f(p.from) : f(p.from) + ' – ' + f(p.to); };
+  /** banners for periods running now (or starting within `ahead` days) */
+  function examBanHtml(ahead) {
+    const t = todayISO(), soon = new Date(Date.now() + (ahead || 0) * 864e5).toISOString().slice(0, 10);
+    const L = (DATA.noClassDays || []).filter((p) => p.to >= t && p.from <= soon);
+    return L.map((p) => '<div class="exam-ban"><span class="ex-i">' + esc(p.icon || '📝') + '</span><span><b>' + esc(p.title) + ' · ' + esc(exDates(p)) + (p.from <= t ? ' · on now' : ' · starts soon') + '</b><small>' + esc(p.note || '') + '</small></span></div>').join('');
+  }
   function boardDay(date, rows, info, y) {
     const day = rows.filter((r) => r.date === date), used = new Set(), rems = (info.remarks || []).filter((r) => r.date === date);
     const wd = new Date(date + 'T12:00:00Z').getUTCDay();
-    const items = wd === 0 ? [] : allLectures(y).filter((e) => onDay(e, wd) && hasStudents(y, e.group, e.section)).map((e) => {
+    const items = wd === 0 ? [] : allLectures(y).filter((e) => onDay(e, wd) && hasStudents(y, e.group, e.section) && !noClassOf(y, date, e.group)).map((e) => {
       const slot = day.filter((r) => r.period === e.period && r.group === e.group && secCompat(r.section, e.section));
       const hit = slot.find((r) => sameSubj(r.subject, e.subject)) || slot[0] || null;
       if (hit) used.add(hit);
@@ -5560,7 +5583,7 @@
       try { items = boardDay(date, src.rows || [], Object.assign({}, info, { remarks: src.remarks || [] }), y).items.filter((x) => mine(x.group)); } catch (e) { items = []; }
       const rows = (src.rows || []).filter((r) => r.date === date && mine(r.group));
       const L = byTeacher(items);
-      const c = { k, label, y, L, rows, done: 0, miss: 0, now: 0, up: 0, rem: 0, cti: 0, st: { students: 0, present: 0, absent: 0, leave: 0 }, per: {}, err: src.error || '' };
+      const c = { k, label, y, L, rows, exam: noClassOf(y, date, k === 'DIT' ? 'D' : ''), done: 0, miss: 0, now: 0, up: 0, rem: 0, cti: 0, st: { students: 0, present: 0, absent: 0, leave: 0 }, per: {}, err: src.error || '' };
       L.forEach((l) => { if (LV_DONE[l.st]) c.done++; else if (l.st === 'miss') c.miss++; else if (l.st === 'now') c.now++; else if (l.st === 'rem') c.rem++; else if (l.st === 'cti') c.cti++; else c.up++; });
       rows.forEach((r) => { c.st.students += r.students; c.st.present += r.present; c.st.absent += r.absent; c.st.leave += r.leave; });
       LV_PERIODS.forEach((p) => {
@@ -5613,18 +5636,20 @@
     let h = '<div class="lv-head"><div class="lv-title">📺 Today’s Report — all classes<small>' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + ' · ' + esc(new Date(M.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</small></div>' +
       '<div class="lv-clock"><b id="lvClock">' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '</b><span>' + (M.cur ? 'Now: Period ' + esc(M.cur) : M.sunday ? 'Sunday' : 'No period running') + '</span></div></div>';
     if (M.sunday) { out.innerHTML = h + '<div class="lv-box lv-empty">Sunday — no classes today.</div>'; return; }
+    h += examBanHtml(0);
     h += '<div class="lv-kpis">' + kpi('lvk-due', T.due, 'lectures due so far') + kpi('lvk-done', T.done, '✅ marked', 'ok') + kpi('lvk-miss', T.miss, '❌ not marked', 'miss') + kpi('lvk-now', T.now, '⏳ on now', 'now') +
       kpi('lvk-pct', T.pct == null ? '—' : T.pct + '%', 'classes taken', T.pct == null ? '' : T.pct >= 90 ? 'ok' : 'miss') + kpi('lvk-pres', T.present, 'students present', 'ok') + kpi('lvk-abs', T.absent, 'absent', 'miss') + kpi('lvk-rem', T.rem, '📝 remark / leave', 'rem') + '</div>';
     h += '<div class="lv-grid2"><div>';
     h += '<div class="lv-box"><div class="lv-h">Classes <small>lectures marked of those due · students present</small></div><div class="lv-cards">' + M.classes.map((c) => {
       const id = 'lvc-' + c.k; sig[id] = [c.done, c.miss, c.now, c.st.present, c.st.absent].join();
       const sb = c.st.students ? '<div class="lv-sbar" title="present / absent / leave"><i style="width:' + (100 * c.st.present / c.st.students).toFixed(1) + '%;background:#22c55e"></i><i style="width:' + (100 * c.st.absent / c.st.students).toFixed(1) + '%;background:#ef4444"></i><i style="width:' + (100 * c.st.leave / c.st.students).toFixed(1) + '%;background:#f59e0b"></i></div>' : '';
+      if (c.exam && !c.L.length) return '<div class="lv-card exam" id="' + id + '"><b class="lv-cn">' + esc(c.label) + '</b><div class="lv-cs" style="margin-top:6px"><span class="lv-ex">' + esc((c.exam.icon || '📝') + ' ' + c.exam.title) + '</span><br>No classes today · ' + esc(exDates(c.exam)) + (c.st.students ? '<br>👥 <i class="g">' + c.st.present + '</i> P · <i class="r">' + c.st.absent + '</i> A' : '') + '</div></div>';
       return '<div class="lv-card" id="' + id + '"><b class="lv-cn">' + esc(c.label) + (c.att != null ? '<small>👥 ' + c.att + '% present</small>' : '') + '</b><div class="lv-cb">' + lvRing(c.pct, 74, 'classes taken') + '<div class="lv-cs">' +
         (c.L.length ? '✅ <i class="g">' + c.done + '</i> of ' + c.due + ' marked<br>' + (c.miss ? '❌ <i class="r">' + c.miss + '</i> not marked<br>' : '') + (c.now ? '⏳ <i class="n">' + c.now + '</i> on now<br>' : '') +
           (c.st.students ? '👥 <i class="g">' + c.st.present + '</i> P · <i class="r">' + c.st.absent + '</i> A' + (c.st.leave ? ' · ' + c.st.leave + ' L' : '') : '👥 no attendance yet') : (c.err ? '⚠️ ' + esc(c.err) : 'No classes today')) + '</div></div>' + sb + '</div>';
     }).join('') + '</div></div>';
     h += '<div class="lv-box"><div class="lv-h">Period by period <small>marked / due · each lecture of a teacher counts once</small></div><div style="overflow-x:auto"><table class="lv-tbl"><tr><th>Class</th>' + LV_PERIODS.map((p) => '<th class="' + (p === M.cur ? 'cur' : '') + '">' + p + '</th>').join('') + '</tr>' +
-      M.classes.filter((c) => c.L.length).map((c) => '<tr><td>' + esc(c.label) + '</td>' + LV_PERIODS.map((p) => { const x = c.per[p], id = 'lvg-' + c.k + '-' + p; sig[id] = x.cls + x.txt; return '<td class="c c-' + x.cls + (p === M.cur ? ' cur' : '') + '" id="' + id + '">' + (x.txt === '' ? '·' : x.txt) + '</td>'; }).join('') + '</tr>').join('') +
+      M.classes.filter((c) => c.L.length || c.exam).map((c) => '<tr><td>' + esc(c.label) + '</td>' + (c.exam && !c.L.length ? '<td class="c c-exam" colspan="' + LV_PERIODS.length + '">' + esc((c.exam.icon || '📝') + ' ' + c.exam.title + ' — no classes') + '</td>' : LV_PERIODS.map((p) => { const x = c.per[p], id = 'lvg-' + c.k + '-' + p; sig[id] = x.cls + x.txt; return '<td class="c c-' + x.cls + (p === M.cur ? ' cur' : '') + '" id="' + id + '">' + (x.txt === '' ? '·' : x.txt) + '</td>'; }).join('')) + '</tr>').join('') +
       '</table></div><div class="lv-legend"><span><i style="background:rgba(34,197,94,.6)"></i>all marked</span><span><i style="background:rgba(245,158,11,.6)"></i>some not marked</span><span><i style="background:rgba(239,68,68,.6)"></i>not marked</span><span><i style="background:rgba(56,189,248,.6)"></i>on now</span><span><i style="background:rgba(59,77,102,.8)"></i>later today</span></div></div>';
     h += '</div><div>';
     h += '<div class="lv-box" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' + lvDonut(T) + '<div><div class="lv-h" style="margin-bottom:6px">Students today</div><div class="lv-cs" style="line-height:1.8">🟢 Present <b>' + T.present + '</b><br>🔴 Absent <b>' + T.absent + '</b><br>🟠 Leave <b>' + T.leave + '</b><br><small style="color:var(--lv-mut)">in ' + T.done + ' marked lectures (a student counts once per lecture)</small></div></div></div>';
@@ -5870,6 +5895,7 @@
     if (new Date(date + 'T12:00:00Z').getUTCDay() === 0) { $('bdStats').innerHTML = ''; $('bdList').innerHTML = '<div class="card pad empty">Sunday — no classes.</div>'; $('bdNote').textContent = ''; return; }
     const { items: groupItems, extra } = boardDay(date, j.rows, j, bdData.year);
     const items = byTeacher(groupItems);
+    { const nc = noClassOf(bdData.year, date, ''); if (nc && !items.length) { $('bdStats').innerHTML = ''; $('bdList').innerHTML = '<div class="exam-ban"><span class="ex-i">' + esc(nc.icon || '📝') + '</span><span><b>' + esc(nc.title) + ' · ' + esc(exDates(nc)) + '</b><small>' + esc(nc.note || '') + ' Lectures are not counted on these days.</small></span></div>'; $('bdNote').textContent = ''; return; } }
     const cnt = (f) => items.filter(f).length;
     const done = cnt((x) => x.st === 'ok' || x.st === 'adm'), late = cnt((x) => x.st === 'late' || x.st === 'off'), miss = cnt((x) => x.st === 'miss'), wait = cnt((x) => x.st === 'now' || x.st === 'up');
     $('bdStats').innerHTML = '<div class="stat"><b>' + done + '</b><span>✅ On time</span></div><div class="stat"><b>' + late + '</b><span>⏰ Late</span></div>' +
@@ -5914,6 +5940,7 @@
         return '<div class="bd-row"><div class="bd-main"><div class="bd-t">' + esc(r.period) + ' · ' + esc(r.group) + (r.section !== 'All' ? ' · ' + esc(r.section) : '') + ' — ' + esc(r.subject) + '</div><div class="bd-s">' + esc(r.teacher) + ' · P ' + r.present + ' · A ' + r.absent + (r.note ? '<br>' + esc(r.note) : '') + '</div></div>' + BADGE[st](r) + '</div>';
       }).join('') + '</div>';
     }
+    { const nc = noClassOf(bdData.year, date, ''); if (nc) h = '<div class="exam-ban"><span class="ex-i">' + esc(nc.icon || '📝') + '</span><span><b>' + esc(nc.title) + ' · ' + esc(exDates(nc)) + '</b><small>' + esc(nc.note || '') + ' Only the classes below (not in the test) are counted.</small></span></div>' + h; }
     $('bdList').innerHTML = h || '<div class="card pad empty">Nothing to show for this filter.</div>';
     $('bdNote').textContent = 'Based on the timetable (Periods I–V daily; VI–VII on the days printed on the sheet), one row per teacher — a class taught to several groups together is one lecture. ✅ saved during the period · ⏰ saved after it ended · 📵 saved on a phone without internet and sent later (phone time shown). Updated ' + fmtHM(j.nowMin) + '.';
   }
