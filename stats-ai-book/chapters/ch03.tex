@@ -1,42 +1,778 @@
-% Chapter 3 -- OUTLINE (not yet written)
+% ============================================================
+%  Chapter 3
+% ============================================================
 \chapter{Exploratory Data Analysis and Data Quality}
+\chaptermark{Exploratory Data Analysis}
 \label{ch:eda}
 
 \begin{objectives}
 After studying this chapter you should be able to:
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
-  \item explore a new data set systematically;
-  \item diagnose and handle missing data;
-  \item visualise high-dimensional data;
-  \item detect data leakage.
+  \item explore a new data set systematically before modelling it;
+  \item choose summaries and graphs suited to skewed data, outliers and
+        categorical variables, and recognise Simpson's paradox;
+  \item visualise high-dimensional data with principal components and
+        t-SNE, and interpret such plots with care;
+  \item classify missing data as MCAR, MAR or MNAR and explain the
+        consequences of each for analysis;
+  \item carry out multiple imputation and combine the results with
+        Rubin's rules;
+  \item use robust statistics to detect and handle outliers;
+  \item recognise and prevent data leakage in machine-learning
+        pipelines;
+  \item explain why survey weights are needed and how they affect
+        estimates and their precision.
 \end{enumerate}
 \end{objectives}
 
-\begin{misconception}
-\textbf{Draft outline.} This chapter has not yet been written. The section headings below show its planned content.
-\end{misconception}
-
 \section{The Purpose of Exploration}
+\label{sec:edapurpose}
+
+\textcite{tukey1977} argued that data analysis has two stages.
+\emph{Exploratory} analysis looks at the data with an open mind to find
+patterns, problems and surprises; \emph{confirmatory} analysis tests
+specific hypotheses. Tukey compared exploration to detective work: we
+gather clues before we decide what happened. In the age of AI this
+advice matters more, not less. A neural network will fit whatever it
+is given, including errors, duplicates, coded missing values such as
+\texttt{9999}, and variables that secretly contain the answer. A
+machine-learning model is only as good as the data it learns from, and
+most of the effort in real projects goes into understanding and
+preparing the data.
+
+A practical exploration answers five questions:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \emph{What is a row?} A person, a household, a loan, a day? Are
+  there duplicates?
+\item \emph{How were the data collected?} By random sample, by
+  administrative record, by web scraping? Who is missing?
+\item \emph{What does each variable mean?} What are its units and its
+  codes, and are any values impossible?
+\item \emph{How are values distributed?} Skewness, outliers, heaping
+  at round numbers, and missing values.
+\item \emph{How do variables relate?} Associations, nonlinearities and
+  interactions that should shape the model.
+\end{enumerate}
+
+\begin{bridgebox}[Data quality is model quality]
+Classical statistics speaks of \emph{measurement error},
+\emph{nonresponse} and \emph{coverage error}. Machine learning speaks
+of \emph{label noise}, \emph{missing features} and \emph{dataset bias}.
+They are the same problems. The phrase ``garbage in, garbage out'' is
+older than either field. Large AI systems are trained on billions of
+documents or images, so they cannot be checked by hand; but the
+principle that the quality of a model is limited by the quality of its
+data has become more important, and much recent AI research is about
+cleaning, filtering and documenting training data
+\parencite{gebru2021}.
+\end{bridgebox}
 
 \section{Univariate and Bivariate Summaries}
+\label{sec:summaries}
 
-\section{Visualising High-Dimensional Data: PCA, t-SNE and UMAP}
+\subsection{Always plot the data}
+
+Summary statistics can hide everything that matters.
+\textcite{anscombe1973} constructed four small data sets, each with
+eleven pairs $(x,y)$, that share nearly identical summaries: in all
+four, $\bar x=9$, $s_x^2=11$, $\bar y=7.50$, $s_y^2\approx4.12$, the
+correlation is $r\approx0.816$, and the least-squares line is
+$\hat y=3.00+0.500x$. Figure~\ref{fig:anscombe} shows that they are
+completely different: a noisy linear relation (I), an exact curve (II),
+an exact line with one outlier (III), and a single influential point
+that creates the whole correlation (IV). Only the first is described
+well by its regression line.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{ch03_anscombe.pdf}
+\caption{Anscombe's quartet. All four data sets have the same means,
+variances, correlation and least-squares line, shown in orange.}
+\label{fig:anscombe}
+\end{figure}
+
+\subsection{Location, spread and shape}
+
+For a single numeric variable, a summary should describe its
+\emph{location} (centre), \emph{spread} and \emph{shape}. The mean and
+standard deviation are efficient when the data are roughly symmetric
+without outliers. For skewed data the median and the interquartile
+range (IQR), the distance between the first and third quartiles, are
+usually more informative.
+
+Income is the standard example. Figure~\ref{fig:income}(a) shows
+$5000$ simulated monthly household incomes with the long right tail
+typical of real income data: the mean ($50.8$ thousand rupees) lies
+well above the median ($40.5$), because a few large incomes pull it up.
+On a logarithmic scale (panel b) the same data are close to
+symmetric. Taking logarithms is the most useful single transformation
+in applied statistics; it turns multiplicative effects into additive
+ones and is the reason wage equations model $\log(\text{wage})$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{ch03_income.pdf}
+\caption{Simulated household incomes. (a) The right skew pulls the mean
+above the median. (b) The logarithm makes the distribution nearly
+symmetric.}
+\label{fig:income}
+\end{figure}
+
+\subsection{Associations and Simpson's paradox}
+
+For two numeric variables the scatter plot is the basic tool,
+supplemented by the correlation coefficient when the relation is
+roughly linear. For two categorical variables we use a contingency
+table and conditional proportions, as in Example~\ref{ex:joint}. For
+a numeric and a categorical variable, side-by-side box plots compare
+the distributions across groups.
+
+An association in aggregated data can reverse when the data are split
+into groups. This is \emph{Simpson's paradox}, and it is a warning that
+exploration must consider how the data are grouped.
+
+\begin{example}[Graduate admissions at Berkeley]
+\label{ex:simpson}
+In 1973 the University of California, Berkeley admitted $44.5\%$ of
+male applicants ($1198$ of $2691$) to its six largest graduate
+departments, but only $30.4\%$ of female applicants ($557$ of $1835$),
+which looked like strong evidence of discrimination
+\parencite{bickel1975}. Table~\ref{tab:berkeley} shows the rates by
+department. Women had a higher admission rate in four of the six
+departments, and in department A a much higher one. The aggregate gap
+arose because women applied mostly to the competitive departments C to
+F, which admitted few applicants of either sex: only $7\%$ of women,
+but $52\%$ of men, applied to departments A and B, which admitted most
+applicants. The department is a \emph{confounder}: it is related both
+to the applicant's sex and to the chance of admission.
+
+\begin{table}[ht]
+\centering
+\caption{Admission rates by department, Berkeley 1973 (data from
+\textcite{bickel1975}; available in R as \texttt{UCBAdmissions}).}
+\label{tab:berkeley}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Men} & \multicolumn{2}{c}{Women} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Department & Applicants & Admitted & Applicants & Admitted \\
+\midrule
+A & 825 & 62\% & 108 & 82\% \\
+B & 560 & 63\% & 25  & 68\% \\
+C & 325 & 37\% & 593 & 34\% \\
+D & 417 & 33\% & 375 & 35\% \\
+E & 191 & 28\% & 393 & 24\% \\
+F & 373 & 6\%  & 341 & 7\%  \\
+\midrule
+All six & 2691 & 44.5\% & 1835 & 30.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{example}
+
+\begin{misconception}
+\emph{``The disaggregated table always gives the right answer.''}
+Whether to condition on a third variable depends on the causal
+structure, not on the data alone. Conditioning on a confounder removes
+bias, but conditioning on a variable that is itself affected by the
+treatment can create bias. Chapter~\ref{ch:causal} gives the rules,
+using causal diagrams.
+\end{misconception}
+
+\section{Visualising High-Dimensional Data}
+\label{sec:highdim}
+
+Modern data often have hundreds or thousands of variables: the pixels
+of an image, the expression levels of genes, or the coordinates of a
+word embedding. We cannot draw a scatter plot in $64$ dimensions, so
+we look for a low-dimensional view that keeps the important structure.
+
+\subsection{Principal component analysis}
+
+Principal component analysis (PCA) finds the directions in which the
+data vary most. Let $\mX$ be the $n\times p$ data matrix with centred
+columns and let $\mathbf S=\mX^\top\mX/(n-1)$ be the sample covariance
+matrix. The first principal direction $\bm v_1$ solves
+\begin{equation}
+\max_{\lVert\bm v\rVert=1}\ \bm v^\top\mathbf S\,\bm v ,
+\label{eq:pca}
+\end{equation}
+that is, it is the unit vector along which the projected data
+$\mX\bm v$ have the largest variance. The solution is the eigenvector
+of $\mathbf S$ with the largest eigenvalue $\lambda_1$, and the
+variance achieved is $\lambda_1$. Later components are the remaining
+eigenvectors, each orthogonal to the earlier ones. The proportion of
+total variance explained by the first $k$ components is
+$\sum_{j\le k}\lambda_j/\sum_{j\le p}\lambda_j$. Chapter~\ref{ch:unsupervised}
+develops PCA fully; here we use it only as a viewing tool.
+
+\begin{example}[Handwritten digits]
+\label{ex:digits}
+The digits data distributed with \texttt{scikit-learn} contain
+$n=1797$ images of handwritten digits, each an $8\times8$ grid of
+pixel intensities, so $p=64$. The first two principal components
+explain $14.9\%$ and $13.6\%$ of the total variance; together only
+$28.5\%$. Ten components explain $73.8\%$, and $21$ are needed to reach
+$90\%$. Figure~\ref{fig:digits}(a) plots the first two components,
+coloured by the true digit, which PCA did not use. Some digits, such as
+$0$, separate well, but most overlap.
+\end{example}
+
+\subsection{Nonlinear embeddings: t-SNE and UMAP}
+
+PCA is linear: it can only rotate and project. Nonlinear methods try
+instead to keep \emph{neighbourhoods}, so that points close in the
+original space stay close in the picture. \emph{t-distributed
+stochastic neighbour embedding} \parencite[t-SNE;][]{vandermaaten2008}
+converts distances between points into probabilities of being
+neighbours, and then places points in two dimensions so that the KL
+divergence (Section~\ref{sec:info}) between the neighbour probabilities
+in the original space and in the picture is as small as possible.
+\emph{UMAP} \parencite{mcinnes2018} has a similar aim, is faster on
+large data sets, and tends to preserve more of the global arrangement.
+Figure~\ref{fig:digits}(b) shows t-SNE applied to the digits: the ten
+digits form clearly separated clusters, again without the labels being
+used.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{ch03_digits.pdf}
+\caption{Two views of the $64$-dimensional digits data, coloured by the
+true digit (not used by either method). (a) PCA keeps directions of
+largest variance. (b) t-SNE keeps local neighbourhoods and separates
+the digits into clusters.}
+\label{fig:digits}
+\end{figure}
+
+\begin{misconception}
+\emph{``Distances and cluster sizes in a t-SNE plot are meaningful.''}
+t-SNE preserves which points are neighbours, not how far apart
+clusters are or how spread out they are. Two clusters far apart in the
+picture need not be far apart in the data, and the picture changes with
+the tuning parameter (the \emph{perplexity}) and the random seed. Use
+t-SNE and UMAP to suggest structure, never to measure it.
+\end{misconception}
+
+\begin{bridgebox}[Embeddings]
+Large AI models represent words, images and users as vectors called
+\emph{embeddings}, often with several hundred to several thousand
+dimensions. Analysts inspect them with exactly the tools of this
+section: PCA, t-SNE and UMAP. Embeddings are a modern form of the
+latent variables that statisticians have used in factor analysis for
+a century; Chapters~\ref{ch:unsupervised} and~\ref{ch:llm} develop the
+link.
+\end{bridgebox}
 
 \section{Missing Data: MCAR, MAR and MNAR}
+\label{sec:missing}
+
+Almost every real data set has missing values. Respondents refuse to
+report income, sensors fail, records are not linked. The right way to
+handle missing data depends on \emph{why} the values are missing.
+\textcite{rubin1976} classified the possible mechanisms. Let $\bm Y$
+be the complete data, divided into observed and missing parts
+$(\bm Y_{\text{obs}},\bm Y_{\text{mis}})$, and let $\bm R$ be the
+indicator of which values are observed.
+
+\begin{definition}[Missing-data mechanisms]
+\label{def:mechanisms}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Missing completely at random} (MCAR):
+  $\Prob(\bm R\mid\bm Y)=\Prob(\bm R)$. Missingness is unrelated to any
+  value, observed or not.
+\item \emph{Missing at random} (MAR):
+  $\Prob(\bm R\mid\bm Y)=\Prob(\bm R\mid\bm Y_{\text{obs}})$.
+  Missingness may depend on observed values, but not on the missing
+  values themselves once the observed ones are taken into account.
+\item \emph{Missing not at random} (MNAR): missingness depends on the
+  unobserved values even after conditioning on the observed ones.
+\end{itemize}
+\end{definition}
+
+For example, if income is missing because some interview forms were
+lost in the post, the data are MCAR. If people with more education are
+more likely to refuse to report income, but within each education level
+refusal does not depend on income, the data are MAR. If, within every
+education level, people with high incomes are more likely to refuse,
+the data are MNAR. The data alone cannot distinguish MAR from MNAR;
+that judgement requires knowledge of how the data were collected.
+
+\subsection{Simple methods and their failures}
+
+\begin{description}[leftmargin=1em,style=nextline]
+\item[Complete-case analysis] (listwise deletion) drops every row with
+  a missing value. It is unbiased under MCAR but wastes data, and it is
+  generally biased under MAR and MNAR because the remaining rows are
+  no longer representative.
+\item[Mean imputation] replaces each missing value by the mean of the
+  observed values. It keeps the sample size but shrinks the variance
+  and weakens correlations, and standard errors computed afterwards are
+  too small, because the imputed values are treated as if they had been
+  observed.
+\item[Regression imputation] replaces each missing value by its
+  prediction from a regression on observed variables. It can remove the
+  bias of complete cases under MAR, but every imputed point lies
+  exactly on the regression line, so it exaggerates correlations and
+  understates variability.
+\end{description}
+
+\begin{example}[Imputing income]
+\label{ex:impute}
+We simulate $n=2000$ adults with years of schooling between $0$ and
+$16$ and
+$\log(\text{income})=3.0+0.08\times\text{schooling}+\varepsilon$,
+$\varepsilon\sim N(0,0.5^2)$. Income is then deleted with a probability
+that rises with schooling (a logistic function of schooling), so the
+data are MAR. About $34\%$ of incomes are missing: $8.5\%$ among those
+with five years of schooling or less, but $64\%$ among those with
+twelve or more. Because the full data are simulated, we know the
+correct answers, which are unknowable in practice. Table~\ref{tab:impute}
+compares the methods.
+
+\begin{table}[ht]
+\centering
+\caption{Estimates of the mean and standard deviation of log income
+and its correlation with schooling, Example~\ref{ex:impute}.}
+\label{tab:impute}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Mean & SD & Correlation \\
+\midrule
+Full data (target)       & 3.648 & 0.647 & 0.623 \\
+Complete cases           & 3.503 & 0.626 & 0.583 \\
+Mean imputation          & 3.503 & 0.508 & 0.437 \\
+Regression imputation    & 3.640 & 0.572 & 0.691 \\
+Multiple imputation ($M=20$) & 3.639 & 0.644 & 0.611 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Complete-case analysis underestimates mean income, because the
+better-educated, higher-income people are the ones most often missing.
+Mean imputation has the same bias, and it also shrinks the standard
+deviation from $0.647$ to $0.508$ and the correlation from $0.62$ to
+$0.44$. Regression imputation corrects the mean but overstates the
+correlation ($0.69$) and understates the spread. Multiple imputation,
+described next, comes close to all three targets.
+Figure~\ref{fig:impute} shows why: mean-imputed values lie on a
+horizontal line, regression-imputed values on the regression line, and
+multiply imputed values scatter around the line like real data.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{ch03_impute.pdf}
+\caption{Observed (grey) and imputed (orange) log incomes in
+Example~\ref{ex:impute}. Only the multiple imputation reproduces the
+natural scatter of the data.}
+\label{fig:impute}
+\end{figure}
 
 \section{Multiple Imputation}
+\label{sec:mi}
+
+Multiple imputation \parencite{rubin1987} replaces each missing value
+not by one guess but by $M$ plausible values drawn from their
+predictive distribution given the observed data. This produces $M$
+completed data sets. Each is analysed by the usual method, and the $M$
+results are combined so that the final standard error includes the
+uncertainty due to the missing values.
+
+\paragraph{Step 1: impute.} Fit an imputation model for the variable
+with missing values, for example a linear regression of log income on
+schooling and other variables. For each $m=1,\dots,M$, draw the model
+parameters from their (approximate posterior) distribution, then draw
+each missing value from the model \emph{with} random noise. Drawing the
+parameters, and not only the noise, is what makes the imputation
+``proper'': it reflects our uncertainty about the imputation model
+itself.
+
+\paragraph{Step 2: analyse.} In each completed data set compute the
+estimate $\hat Q_m$ of the quantity of interest and its estimated
+variance $U_m$.
+
+\paragraph{Step 3: pool with Rubin's rules.} The combined estimate and
+its variance are
+\begin{equation}
+\bar Q=\frac1M\sum_{m=1}^M\hat Q_m,\qquad
+T=\bar U+\Bigl(1+\frac1M\Bigr)B,
+\label{eq:rubin}
+\end{equation}
+where $\bar U=M^{-1}\sum_m U_m$ is the \emph{within-imputation}
+variance and $B=(M-1)^{-1}\sum_m(\hat Q_m-\bar Q)^2$ is the
+\emph{between-imputation} variance. The term $B$ measures how much the
+answer changes from one plausible completion to another; single
+imputation omits it and so overstates precision. The ratio
+$(1+1/M)B/T$ approximates the \emph{fraction of missing information}.
+
+\begin{example}[Rubin's rules]
+\label{ex:rubin}
+For the mean of log income in Example~\ref{ex:impute}, with $M=20$
+imputations, $\bar Q=3.639$, $\bar U=0.000207$ and $B=0.000148$, so
+\[
+T=0.000207+1.05\times0.000148=0.000363,\qquad \sqrt T=0.0190 .
+\]
+The 95\% confidence interval is $3.639\pm1.96\times0.0190=(3.602,\,3.677)$,
+which contains the true value $3.648$. The complete-case interval,
+$(3.469,\,3.537)$, is narrower but misses the truth entirely. The estimated fraction of missing information is $(1.05\times0.000148)/0.000363\approx0.43$.
+It need not equal the $34\%$ of values that are missing: it depends on
+which cases are missing and on how well the imputation model predicts
+them, and with $M=20$ the between-imputation variance $B$ is itself
+estimated with some error.
+\end{example}
+
+In practice, multiple imputation is carried out with tested software
+such as the \texttt{mice} package in R \parencite{vanbuuren2011} or
+\texttt{IterativeImputer} in \texttt{scikit-learn}. These use
+\emph{chained equations}: each variable with missing values is
+imputed in turn from all the others, cycling until the imputations
+stabilise. The imputation model should include every variable in the
+analysis model, including the outcome, and any other variables that
+predict missingness.
+
+\begin{lstlisting}[language=R,caption={Multiple imputation with
+\texttt{mice} in R.},label=lst:mice]
+library(mice)
+imp  <- mice(survey, m = 20, method = "pmm", seed = 2026)  # impute
+fits <- with(imp, lm(log_income ~ schooling + age))       # analyse
+summary(pool(fits))                                       # Rubin's rules
+\end{lstlisting}
+
+\begin{bridgebox}[Imputation and generative AI]
+An imputation model is a generative model for the missing part of the
+data given the observed part. Modern generative AI does the same at a
+much larger scale: an image-inpainting model fills in a deleted region
+of a photograph, and a language model fills in a masked word. Rubin's
+insight applies to both. A single ``best'' completion hides
+uncertainty; drawing several plausible completions reveals it.
+\end{bridgebox}
+
+\begin{misconception}
+\emph{``Multiple imputation fixes any missing-data problem.''}
+Standard multiple imputation assumes MAR. If the data are MNAR, for
+example if high earners refuse to report income \emph{because} it is
+high, then no method based on the observed data alone is guaranteed to
+be unbiased. The honest response is a \emph{sensitivity analysis}:
+repeat the analysis under several plausible MNAR assumptions and report
+how much the conclusions change.
+\end{misconception}
 
 \section{Outliers and Robust Statistics}
+\label{sec:robust}
+
+An \emph{outlier} is an observation that is far from the bulk of the
+data. It may be an error (a misplaced decimal point, a value of
+\texttt{999} meaning ``not known''), or a genuine but unusual case (a
+very rich household). Errors should be corrected or removed; genuine
+extreme values should usually be kept, but must not be allowed to
+dominate the analysis. Robust statistics provide summaries that are not
+dominated by a few points.
+
+The \emph{breakdown point} of an estimator is the smallest fraction of
+observations that, if moved arbitrarily far, can make the estimate
+arbitrarily bad. The mean has breakdown point $0$: one point can move
+it anywhere. The median has breakdown point $50\%$, the largest
+possible. A useful robust measure of spread is the
+\emph{median absolute deviation},
+\begin{equation}
+\operatorname{MAD}=\operatorname{median}_i\bigl\lvert x_i-\operatorname{median}(x)\bigr\rvert,
+\label{eq:mad}
+\end{equation}
+usually multiplied by $1.4826$ so that it estimates the standard
+deviation when the data are normal.
+
+\begin{example}[One large income]
+\label{ex:robust}
+Ten households report monthly incomes, in thousand rupees, of
+\[
+25,\ 30,\ 32,\ 35,\ 38,\ 40,\ 42,\ 45,\ 50,\ 900 .
+\]
+The mean is $123.7$ and the standard deviation $272.9$; without the
+last household they are $37.4$ and $7.8$. One household has raised the
+mean more than threefold. The median is $39.0$ and the $10\%$ trimmed
+mean (dropping the smallest and largest values) is also $39.0$. The
+absolute deviations from the median have median $6.5$, so the scaled
+MAD is $1.4826\times6.5=9.64$, close to the standard deviation of the
+other nine values.
+
+Is $900$ an outlier? Its ordinary $z$-score is
+$(900-123.7)/272.9=2.85$, which does \emph{not} exceed the common
+threshold of $3$: the outlier has inflated the mean and standard
+deviation used to judge it, and so hides itself. This is called
+\emph{masking}. Its robust $z$-score, $(900-39)/9.64=89$, leaves no
+doubt. Tukey's rule flags values above $Q_3+1.5\times\text{IQR}$; here
+$Q_1=32.75$, $Q_3=44.25$ and the upper fence is $61.5$, so $900$ is
+again flagged.
+\end{example}
+
+\begin{misconception}
+\emph{``Outliers should be deleted.''} Deleting points because they are
+inconvenient biases the analysis and can amount to manipulating the
+result. Investigate each outlier first. Correct it if it is an error;
+otherwise keep it and use methods that are robust to it, such as
+medians, transformations, robust regression or tree-based models, and
+report how the conclusions change with and without it. In fraud
+detection and quality control, the outliers are the very cases of
+interest (anomaly detection, Chapter~\ref{ch:unsupervised}).
+\end{misconception}
 
 \section{Data Leakage and Garbage In, Garbage Out}
+\label{sec:leakage}
+
+\emph{Data leakage} occurs when information that would not be available
+at the time of prediction finds its way into model training or
+evaluation. The result is a model that looks excellent in testing and
+fails in use. \textcite{kaufman2012} give a systematic account, and
+\textcite{kapoor2023} found leakage in published machine-learning
+studies across many scientific fields. Common forms are:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Target leakage}: a predictor is a consequence of the
+  outcome. A model predicting loan default that uses ``number of
+  collection calls'' learns from calls that happen \emph{because} the
+  loan defaulted.
+\item \emph{Train--test contamination}: preprocessing such as scaling,
+  imputation or feature selection is done on the full data set before
+  it is split, so the test set influences the model.
+\item \emph{Temporal leakage}: in time series, using future values to
+  predict the past, for example by shuffling observations before
+  splitting.
+\item \emph{Duplicate leakage}: the same person, image or document
+  appears in both training and test sets. For large language models
+  this takes the form of \emph{benchmark contamination}, where test
+  questions appeared in the training text (Chapter~\ref{ch:evaluation}).
+\end{itemize}
+
+\begin{example}[Selecting features before cross-validation]
+\label{ex:leak}
+This example follows \textcite[Section~7.10.2]{hastie2009}. We generate
+$n=50$ observations of $p=5000$ predictors, all pure noise, and a
+binary label with $25$ cases in each class that is unrelated to every
+predictor. The best possible error rate is therefore $50\%$.
+
+\emph{The wrong way.} Using all $50$ observations, choose the $100$
+predictors most correlated with the label; then estimate the error of a
+nearest-centroid classifier on those $100$ predictors by five-fold
+cross-validation. Averaged over $50$ simulated data sets, the estimated
+error is $0.0\%$: the model appears perfect.
+
+\emph{The right way.} Repeat the feature selection inside each
+cross-validation fold, using only the training part of that fold. The
+estimated error is $53\%$, correctly showing that the predictors are
+useless.
+
+In the wrong way, the test folds had already been used to choose the
+predictors. With $5000$ candidates, some are bound to be correlated
+with the label in this particular sample by chance, and selecting them
+using all the labels guarantees an apparently good fit.
+\end{example}
+
+\begin{lstlisting}[language=Python,caption={Preventing leakage in
+\texttt{scikit-learn}: every preprocessing step goes inside a
+\texttt{Pipeline}, so it is refitted within each fold.},label=lst:pipe]
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+model = Pipeline([
+    ("impute", SimpleImputer(strategy="median")),
+    ("scale",  StandardScaler()),
+    ("select", SelectKBest(f_classif, k=100)),
+    ("clf",    LogisticRegression(max_iter=1000)),
+])
+scores = cross_val_score(model, X, y, cv=5)   # no leakage
+\end{lstlisting}
+
+\begin{aitools}
+AI coding assistants write data-preparation code quickly, and they
+sometimes scale or impute the whole data set before splitting it. When
+you ask an assistant for machine-learning code, ask it explicitly to
+``put all preprocessing inside a pipeline so that it is fitted only on
+training data'', and check the result yourself. Reviewing generated
+code for leakage is a skill every analyst now needs.
+\end{aitools}
 
 \section{Survey Weights and Complex Samples}
+\label{sec:weights}
+
+Most official statistics, including the Labour Force Survey, HIES and
+PSLM in Pakistan, come from \emph{complex samples}. Households are not
+drawn by simple random sampling. The population is divided into
+\emph{strata} (for example province by urban and rural area), clusters
+of households (enumeration blocks) are selected within each stratum,
+and some groups are deliberately over-sampled so that they can be
+studied separately. As a result, different households have different
+probabilities $\pi_i$ of selection, and an unweighted analysis
+over-represents those that were more likely to be chosen.
+
+The remedy is to give each sampled unit a \emph{design weight}
+$w_i=1/\pi_i$, the number of population units it represents. The
+weighted (Horvitz--Thompson type) estimator of a population mean is
+\begin{equation}
+\bar y_w=\frac{\sum_{i}w_iy_i}{\sum_{i}w_i}.
+\label{eq:wmean}
+\end{equation}
+Agencies usually adjust the design weights further for nonresponse and
+to match known population totals, and publish the final weights with
+the micro-data.
+
+\begin{example}[Weighting an over-sampled stratum]
+\label{ex:weights}
+In an illustrative region, $370{,}000$ households are urban and
+$630{,}000$ rural. A survey samples $500$ households in each stratum,
+so urban households are over-sampled. Their weights are
+$370{,}000/500=740$ and $630{,}000/500=1260$. If mean monthly income
+is $60$ thousand rupees in the urban sample and $35$ thousand in the
+rural sample, the unweighted mean is $47.5$, but the weighted mean is
+\[
+\bar y_w=\frac{500(740)(60)+500(1260)(35)}{500(740)+500(1260)}=0.37(60)+0.63(35)=44.25 .
+\]
+The unweighted figure overstates average income because it gives
+urban households too large a share.
+\end{example}
+
+Weights also affect precision. Unequal weights increase the variance of
+estimates compared with a simple random sample of the same size. A
+rough guide is Kish's \emph{design effect due to weighting},
+$\text{deff}_w\approx1+\text{CV}_w^2$, where $\text{CV}_w$ is the
+coefficient of variation of the weights; the \emph{effective sample
+size} is $n/\text{deff}_w=(\sum w_i)^2/\sum w_i^2$ \parencite{kish1965}.
+In Example~\ref{ex:weights}, $\text{deff}_w=1.068$, so the $1000$
+households carry about as much information as $937$ households drawn
+by simple random sampling. Clustering usually increases the design
+effect further, because households in the same block resemble one
+another. Standard errors that ignore the design are then too small;
+the \texttt{survey} package in R \parencite{lumley2010} and the
+\texttt{svy} commands in Stata compute correct ones.
+
+\begin{bridgebox}[Weights in machine learning]
+Machine-learning libraries accept a \texttt{sample\_weight} argument,
+and AI researchers reweight training data to correct for
+\emph{selection bias} or \emph{covariate shift}, often with weights
+proportional to the ratio of target to training densities. This is the
+same idea as survey weighting: make the sample represent the
+population that matters. A model trained on an unweighted survey learns
+the sample, not the country.
+\end{bridgebox}
+
+\begin{frontier}
+Data for AI are increasingly collected without any sampling design:
+web text, app logs, social-media posts and satellite images.
+\textcite{meng2018} shows that for such non-probability samples a small
+correlation between being in the data and the variable measured can
+destroy the advantage of a huge sample size, so that millions of
+self-selected records may be worth only a few hundred random ones.
+Combining large non-probability data with small, carefully designed
+probability surveys is an active area of research in official
+statistics and AI.
+\end{frontier}
 
 \section*{Summary}
 \addcontentsline{toc}{section}{Summary}
 
+\begin{keyideas}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Explore before modelling: know what a row is, how the data were
+  collected and what each variable means, and always plot the data.
+\item Skewed variables call for medians, quantiles and log
+  transformations; associations can reverse within groups (Simpson's
+  paradox).
+\item PCA gives linear low-dimensional views; t-SNE and UMAP keep
+  neighbourhoods but distort distances.
+\item Missing data are MCAR, MAR or MNAR. Complete cases and mean
+  imputation are usually biased under MAR; multiple imputation with
+  Rubin's rules gives valid estimates and standard errors under MAR.
+\item Robust statistics such as the median and MAD resist outliers;
+  ordinary $z$-scores can mask them.
+\item Data leakage makes models look better than they are; keep every
+  preprocessing step inside the training folds.
+\item Survey data need survey weights, and their standard errors must
+  reflect the design.
+\end{itemize}
+\end{keyideas}
+
 \section*{Exercises}
 \addcontentsline{toc}{section}{Exercises}
 
+\subsection*{Conceptual}
+
+\exercise For each situation, state whether the missing values are
+most likely MCAR, MAR or MNAR, and explain. (a) A batch of
+questionnaires is damaged by rain. (b) In a health survey, older
+respondents are more likely to skip a question on internet use.
+(c) Patients who feel worst are the most likely to miss follow-up
+visits in a clinical trial.
+
+\exercise Explain why the ordinary $z$-score failed to flag the
+outlier in Example~\ref{ex:robust}. Could a sample of size $n$ ever
+contain a value with $z$-score larger than $(n-1)/\sqrt n$?
+
+\exercise Explain, in terms of Table~\ref{tab:berkeley}, how women
+could have higher admission rates in most departments but a lower rate
+overall.
+
+\exercise A model to predict hospital readmission uses ``number of
+days in hospital during the following year'' as a predictor. What is
+wrong, and what would you expect to see in testing and in use?
+
+\subsection*{Computational}
+
+\exercise Using the data in the code for Figure~\ref{fig:anscombe},
+verify the summary statistics given in Section~\ref{sec:summaries}
+for data sets I and IV, and fit a line to data set III without its
+outlier.
+
+\exercise For the ten incomes in Example~\ref{ex:robust}, compute the
+$20\%$ trimmed mean and the Winsorised mean that replaces the largest
+value by the second largest. Compare them with the mean and the
+median.
+
+\exercise Show that the first principal direction, the solution of
+\eqref{eq:pca}, is the eigenvector of $\mathbf S$ with the largest
+eigenvalue. (\emph{Hint:} use a Lagrange multiplier.)
+
+\exercise Repeat Example~\ref{ex:impute} with values deleted completely
+at random at the same overall rate. Which methods are now unbiased for
+the mean? Which still distort the standard deviation and correlation?
+
+\exercise In Example~\ref{ex:rubin}, suppose only $M=5$ imputations had
+been used and gave the same $\bar U$ and $B$. Compute $T$ and the
+confidence interval. Why do more imputations help?
+
+\exercise Run the leakage simulation of Example~\ref{ex:leak} with
+$p=500$ and $p=50$ predictors. How does the wrong-way error estimate
+change, and why?
+
+\exercise For Example~\ref{ex:weights}, compute the effective sample
+size if instead $900$ urban and $100$ rural households had been
+sampled.
+
+\subsection*{Project}
+
+\exercise[Project] Obtain the micro-data of the latest Household
+Integrated Economic Survey (HIES) from the Pakistan Bureau of
+Statistics. (a) Describe the sample design, strata and weights from the
+survey documentation. (b) Produce an exploratory report on monthly
+household income: distribution, outliers, and its relation with
+household size, province and urban or rural residence. (c) Tabulate the
+missing values for each variable and discuss whether MCAR is plausible.
+(d) Estimate mean and median income by province with and without
+weights, and with correct standard errors. (e) State clearly any
+decisions you made about outliers and missing values, and how they
+affect the results.
+
 \section*{Further Reading}
 \addcontentsline{toc}{section}{Further Reading}
+
+\textcite{tukey1977} is the founding text of exploratory analysis.
+\textcite{little2019} is the standard reference on missing data, and
+\textcite{vanbuuren2018} is a practical guide to multiple imputation.
+\textcite{huber2009} develop robust statistics. \textcite{lumley2010}
+explains complex surveys with R, and \textcite{kish1965} is the
+classic text on survey sampling. On leakage in machine learning see
+\textcite{kaufman2012} and \textcite{kapoor2023}, and on documenting
+datasets for AI see \textcite{gebru2021}.

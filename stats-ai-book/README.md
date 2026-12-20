@@ -29,7 +29,9 @@ upload the folder and set the compiler to pdfLaTeX.
 | Chapter | Status |
 |---|---|
 | 1 Statistics, Data Science and AI | First full draft |
-| 2-26 | Outline (objectives and section headings) |
+| 2 Probability as the Language of Uncertainty | First full draft |
+| 3 Exploratory Data Analysis and Data Quality | First full draft |
+| 4-26 | Outline (objectives and section headings) |
 
 ## Custom environments
 
