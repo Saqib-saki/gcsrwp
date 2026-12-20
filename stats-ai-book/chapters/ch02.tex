@@ -1,39 +1,859 @@
-% Chapter 2 -- OUTLINE (not yet written)
+% ============================================================
+%  Chapter 2
+% ============================================================
 \chapter{Probability as the Language of Uncertainty}
 \label{ch:probability}
 
 \begin{objectives}
 After studying this chapter you should be able to:
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
-  \item work with joint, marginal and conditional distributions;
-  \item use Bayes' theorem to update beliefs from data;
-  \item recognise the distributions used inside AI models.
+  \item describe random variables by their probability mass, density
+        and distribution functions;
+  \item compute joint, marginal and conditional probabilities and test
+        for independence;
+  \item use expectation, variance, covariance and conditional
+        expectation, and explain why $\E(Y\mid X)$ is the best predictor
+        of $Y$;
+  \item apply Bayes' theorem to update beliefs, and recognise the
+        base-rate fallacy;
+  \item match common probability distributions to the places where AI
+        systems use them;
+  \item use the law of large numbers and the central limit theorem to
+        judge how much data is needed;
+  \item compute entropy, cross-entropy and Kullback--Leibler
+        divergence, and explain why they are the loss functions of
+        classifiers and language models.
 \end{enumerate}
 \end{objectives}
 
-\begin{misconception}
-\textbf{Draft outline.} This chapter has not yet been written. The section headings below show its planned content.
-\end{misconception}
+\section*{Why Probability First?}
+
+Every AI system makes decisions under uncertainty. A spam filter is
+never sure that a message is spam; a medical-imaging model is never
+sure that a shadow is a tumour; a language model is never sure which
+word comes next. Probability is the mathematics of this uncertainty.
+It is also the language in which AI models are \emph{written}: a
+classifier outputs probabilities, a language model is a probability
+distribution over text, and the loss functions used to train both are
+built from logarithms of probabilities.
+
+This chapter reviews the probability that students meet in a first
+course, but it reorganises the material around one question:
+\emph{where does each idea appear in modern AI?} Readers who know the
+basic results well may move quickly through
+Sections~\ref{sec:rv}--\ref{sec:expect}, but should not skip the
+examples or the bridge boxes, which are used throughout the book.
 
 \section{Random Variables and Distributions}
+\label{sec:rv}
+
+A \emph{random experiment} is any process whose outcome is uncertain
+before it happens: drawing a household for a survey, showing an image
+to a classifier, or generating the next word of a sentence. The set of
+all possible outcomes is the \emph{sample space} $\Omega$, and an
+\emph{event} is a subset of $\Omega$. A probability $\Prob$ assigns to
+each event a number between $0$ and $1$ such that $\Prob(\Omega)=1$
+and the probabilities of disjoint events add.
+
+\begin{definition}[Random variable]
+\label{def:rv}
+A \emph{random variable} $X$ is a function that assigns a real number
+to each outcome in $\Omega$. Its \emph{cumulative distribution
+function} (CDF) is $F(x)=\Prob(X\le x)$.
+\end{definition}
+
+A random variable is \emph{discrete} if it takes a finite or countable
+set of values, and is then described by its \emph{probability mass
+function} (PMF) $p(x)=\Prob(X=x)$, with $\sum_x p(x)=1$. It is
+\emph{continuous} if there is a \emph{probability density function}
+(PDF) $f(x)\ge0$ with
+\begin{equation}
+\Prob(a\le X\le b)=\int_a^b f(x)\,dx, \qquad \int_{-\infty}^{\infty}f(x)\,dx=1 .
+\label{eq:pdf}
+\end{equation}
+For a continuous variable $\Prob(X=x)=0$ for every single value $x$;
+only intervals have positive probability. A density can exceed $1$,
+because it is probability \emph{per unit} of $x$, not a probability.
+
+\begin{example}[A discrete distribution]
+\label{ex:pmf}
+An AI tutoring system is asked three questions. Let $X$ be the number
+it answers correctly. From past use, its PMF is
+\[
+\begin{array}{c|cccc}
+x & 0 & 1 & 2 & 3\\ \hline
+p(x) & 0.1 & 0.3 & 0.4 & 0.2
+\end{array}
+\]
+The probabilities are non-negative and sum to one. The probability of
+at least two correct answers is $p(2)+p(3)=0.6$, and the CDF at $1$ is
+$F(1)=p(0)+p(1)=0.4$.
+\end{example}
+
+\begin{bridgebox}[A classifier outputs a distribution]
+A classical statistician fits a model and reports a single number, such
+as a predicted mean. A modern classifier for $K$ classes reports a
+whole PMF: a vector $(\hat p_1,\dots,\hat p_K)$ of non-negative numbers
+summing to one. An image classifier that says ``cat $0.92$, dog
+$0.07$, fox $0.01$'' is giving the PMF of a categorical random
+variable. Everything we learn about PMFs in this chapter, such as their
+expectation, entropy and calibration, applies to these outputs.
+\end{bridgebox}
 
 \section{Joint, Marginal and Conditional Distributions}
+\label{sec:joint}
+
+Most interesting questions involve more than one variable. For two
+discrete variables $X$ and $Y$, the \emph{joint PMF} is
+$p(x,y)=\Prob(X=x,\,Y=y)$. The \emph{marginal} PMFs are obtained by
+summing over the other variable,
+\begin{equation}
+p_X(x)=\sum_y p(x,y), \qquad p_Y(y)=\sum_x p(x,y),
+\label{eq:marginal}
+\end{equation}
+and the \emph{conditional} PMF of $Y$ given $X=x$ is
+\begin{equation}
+p(y\mid x)=\frac{p(x,y)}{p_X(x)}, \qquad p_X(x)>0 .
+\label{eq:conditional}
+\end{equation}
+Rearranging \eqref{eq:conditional} gives the \emph{product rule}
+$p(x,y)=p_X(x)\,p(y\mid x)$. For continuous variables, sums are
+replaced by integrals and PMFs by densities.
+
+\begin{definition}[Independence]
+\label{def:indep}
+$X$ and $Y$ are \emph{independent} if $p(x,y)=p_X(x)\,p_Y(y)$ for all
+$x,y$, or equivalently if $p(y\mid x)=p_Y(y)$ whenever $p_X(x)>0$:
+learning $X$ tells us nothing about $Y$.
+\end{definition}
+
+\begin{example}[Education and unemployment]
+\label{ex:joint}
+Table~\ref{tab:joint} gives an illustrative joint distribution of
+education and employment status for adults in the labour force. (The
+numbers are chosen for teaching; Exercise~\ref{ex:lfsjoint} asks you
+to compute the real table from the Labour Force Survey.)
+
+\begin{table}[ht]
+\centering
+\caption{Illustrative joint distribution of employment status and education.}
+\label{tab:joint}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Primary or less & Secondary & Tertiary & Total \\
+\midrule
+Employed   & 0.30 & 0.33 & 0.27 & 0.90 \\
+Unemployed & 0.02 & 0.04 & 0.04 & 0.10 \\
+\midrule
+Total      & 0.32 & 0.37 & 0.31 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The margins give $\Prob(\text{Unemployed})=0.10$ and
+$\Prob(\text{Tertiary})=0.31$. The conditional unemployment rates are
+\begin{align*}
+\Prob(\text{U}\mid\text{Primary})&=0.02/0.32=0.0625,\\
+\Prob(\text{U}\mid\text{Secondary})&=0.04/0.37=0.108,\\
+\Prob(\text{U}\mid\text{Tertiary})&=0.04/0.31=0.129 .
+\end{align*}
+These differ, so education and employment status are not independent.
+Conditioning the other way, $\Prob(\text{Primary}\mid\text{U})
+=0.02/0.10=0.20$: only one unemployed person in five has primary
+education or less. The two conditional probabilities answer different
+questions and must not be confused.
+\end{example}
+
+\begin{misconception}
+\emph{``$\Prob(A\mid B)$ and $\Prob(B\mid A)$ are the same thing.''}
+They are not, and confusing them is one of the most common and costly
+errors in reasoning with data. The probability that a person with a
+disease tests positive is not the probability that a person who tests
+positive has the disease. Section~\ref{sec:bayes} shows how to move
+correctly from one to the other.
+\end{misconception}
+
+\begin{bridgebox}[The chain rule is how language models are built]
+Repeated use of the product rule gives the \emph{chain rule}
+\begin{equation}
+p(w_1,\dots,w_T)=p(w_1)\,p(w_2\mid w_1)\cdots p(w_T\mid w_1,\dots,w_{T-1}).
+\label{eq:chainrule}
+\end{equation}
+This identity, true for any joint distribution, is the whole design of
+a large language model. Instead of modelling the probability of an
+entire sentence at once, the model learns each conditional
+$p(w_t\mid w_1,\dots,w_{t-1})$ and multiplies them
+(Chapter~\ref{ch:llm}). Autoregressive time-series models such as
+AR($p$) use exactly the same factorisation.
+\end{bridgebox}
 
 \section{Expectation, Variance and Covariance}
+\label{sec:expect}
+
+\begin{definition}[Expectation and variance]
+\label{def:expect}
+The \emph{expectation} (mean) of $X$ is
+$\E(X)=\sum_x x\,p(x)$ in the discrete case and
+$\E(X)=\int x f(x)\,dx$ in the continuous case. For a function $g$,
+$\E\,g(X)=\sum_x g(x)p(x)$. The \emph{variance} is
+$\Var(X)=\E\bigl[(X-\E X)^2\bigr]=\E(X^2)-(\E X)^2$, and the
+\emph{standard deviation} is its square root.
+\end{definition}
+
+\begin{example}[Mean and variance]
+\label{ex:meanvar}
+For the tutoring system of Example~\ref{ex:pmf},
+\[
+\E(X)=0(0.1)+1(0.3)+2(0.4)+3(0.2)=1.7,\quad
+\E(X^2)=0.3+1.6+1.8=3.7,
+\]
+so $\Var(X)=3.7-1.7^2=0.81$ and the standard deviation is $0.9$.
+\end{example}
+
+Two properties are used constantly. Expectation is \emph{linear}:
+$\E(aX+bY+c)=a\E X+b\E Y+c$, whether or not $X$ and $Y$ are
+independent. Variance is not linear:
+\begin{equation}
+\Var(aX+bY)=a^2\Var(X)+b^2\Var(Y)+2ab\Cov(X,Y),
+\label{eq:varsum}
+\end{equation}
+where the \emph{covariance}
+$\Cov(X,Y)=\E\bigl[(X-\E X)(Y-\E Y)\bigr]$ measures linear association.
+The \emph{correlation}
+$\rho=\Cov(X,Y)/\sqrt{\Var(X)\Var(Y)}$ lies in $[-1,1]$.
+
+\begin{misconception}
+\emph{``Zero correlation means independence.''} Independence implies
+zero correlation, but not the reverse. If $X$ is uniform on $[-1,1]$
+and $Y=X^2$, then $Y$ is completely determined by $X$, yet
+$\Cov(X,Y)=\E(X^3)=0$. Correlation detects only \emph{linear}
+dependence. Much of the power of machine learning comes from detecting
+nonlinear dependence that correlation misses.
+\end{misconception}
+
+\subsection{Conditional expectation: the target of all regression}
+
+The \emph{conditional expectation} $\E(Y\mid X=x)=\sum_y y\,p(y\mid x)$
+is the mean of $Y$ among units with $X=x$. As a function of $x$ it is
+called the \emph{regression function}, $m(x)=\E(Y\mid X=x)$. Two
+results make it central to the whole book.
+
+\begin{theorem}[Laws of total expectation and variance]
+\label{thm:total}
+For random variables $X$ and $Y$ with finite variance,
+\begin{align}
+\E(Y)&=\E\bigl[\E(Y\mid X)\bigr], \label{eq:totalexp}\\
+\Var(Y)&=\E\bigl[\Var(Y\mid X)\bigr]+\Var\bigl[\E(Y\mid X)\bigr]. \label{eq:totalvar}
+\end{align}
+\end{theorem}
+
+Equation~\eqref{eq:totalvar} splits the variability of $Y$ into a part
+that remains even when $X$ is known (the ``noise'') and a part
+explained by $X$. It is the population version of the decomposition
+$\text{SST}=\text{SSE}+\text{SSR}$ of regression analysis, and the
+ratio of the second term to $\Var(Y)$ is the population $R^2$.
+
+\begin{theorem}[The conditional mean is the best predictor]
+\label{thm:bestpred}
+Among all functions $g$, the mean squared prediction error
+$\E\bigl[(Y-g(X))^2\bigr]$ is minimised by $g(X)=\E(Y\mid X)$.
+\end{theorem}
+
+\begin{proof}
+Write $m(X)=\E(Y\mid X)$. Then
+\begin{multline*}
+\E\bigl[(Y-g(X))^2\bigr]=\E\bigl[(Y-m(X))^2\bigr]
+ +\E\bigl[(m(X)-g(X))^2\bigr]\\
+ +2\,\E\bigl[(Y-m(X))(m(X)-g(X))\bigr].
+\end{multline*}
+Conditioning on $X$, the factor $m(X)-g(X)$ is fixed and
+$\E\bigl[Y-m(X)\mid X\bigr]=0$, so by \eqref{eq:totalexp} the last
+term is zero. The middle term is non-negative and equals zero only when
+$g(X)=m(X)$.
+\end{proof}
+
+\begin{bridgebox}[Every regression model estimates the same target]
+Theorem~\ref{thm:bestpred} says that, under squared-error loss, the
+ideal prediction is $\E(Y\mid X)$. Linear regression, regression trees,
+random forests and neural networks trained on mean squared error are
+all different ways of \emph{estimating this one function} from a
+sample. They differ only in the shape of $m$ they can represent and in
+how they avoid overfitting. Similarly, a classifier trained with
+cross-entropy estimates the conditional probabilities
+$\Prob(Y=k\mid X)$ (Section~\ref{sec:info}).
+\end{bridgebox}
 
 \section{Bayes' Theorem: the Logic of Learning}
+\label{sec:bayes}
+
+Bayes' theorem follows in one line from the product rule, since
+$p(x,y)=p(x)\,p(y\mid x)=p(y)\,p(x\mid y)$. For a hypothesis $H$ and
+data $D$,
+\begin{equation}
+\Prob(H\mid D)=\frac{\Prob(D\mid H)\,\Prob(H)}{\Prob(D)},
+\qquad
+\Prob(D)=\sum_{h}\Prob(D\mid h)\,\Prob(h).
+\label{eq:bayes}
+\end{equation}
+The \emph{prior} $\Prob(H)$ expresses what we believed before seeing
+the data, the \emph{likelihood} $\Prob(D\mid H)$ how well each
+hypothesis explains the data, and the \emph{posterior}
+$\Prob(H\mid D)$ what we should believe afterwards. Bayes' theorem is
+therefore a rule for \emph{learning from evidence}, published
+posthumously by \textcite{bayes1763}.
+
+For two hypotheses it is often easiest to use the \emph{odds form}:
+\begin{equation}
+\underbrace{\frac{\Prob(H\mid D)}{\Prob(H^c\mid D)}}_{\text{posterior odds}}
+=\underbrace{\frac{\Prob(H)}{\Prob(H^c)}}_{\text{prior odds}}
+\times
+\underbrace{\frac{\Prob(D\mid H)}{\Prob(D\mid H^c)}}_{\text{likelihood ratio}} .
+\label{eq:bayesodds}
+\end{equation}
+
+\begin{example}[A screening test and the base rate]
+\label{ex:screening}
+An AI system screens chest X-rays for tuberculosis. Its
+\emph{sensitivity} is $\Prob(+\mid D)=0.95$ and its
+\emph{specificity} is $\Prob(-\mid D^c)=0.90$. In the population
+screened, the prevalence is $\Prob(D)=0.01$. A patient tests positive.
+What is the probability that the patient has tuberculosis?
+
+By the law of total probability,
+$\Prob(+)=0.95(0.01)+0.10(0.99)=0.0095+0.0990=0.1085$, so
+\[
+\Prob(D\mid +)=\frac{0.0095}{0.1085}=0.088 .
+\]
+Despite an accurate-looking test, fewer than one positive in eleven is
+a true case. Figure~\ref{fig:tree} shows why using natural frequencies:
+among $10{,}000$ people, $100$ are ill and $95$ of them test positive,
+but $990$ of the $9{,}900$ healthy people also test positive.
+
+The answer depends strongly on the prior. With the same test, the
+posterior probability is $0.51$ when the prevalence is $10\%$ and $0.80$
+when it is $30\%$, for example in a clinic that receives only
+patients with symptoms. If the first positive patient is re-tested
+with an independent test of the same accuracy and is again positive,
+the posterior $0.088$ becomes the new prior and the probability rises to
+$0.48$.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\small,align=center},
+  box/.style={draw=accent,rounded corners=2pt,minimum width=22mm,minimum height=7mm},
+  arr/.style={-Stealth,accent}]
+\node[box,fill=bridge] (all) at (0,0) {10\,000 people};
+\node[box] (ill)  at (4,1.3)  {100 ill};
+\node[box] (hea)  at (4,-1.3) {9\,900 healthy};
+\node[box,fill=warnbg] (ip) at (8.2,1.9)  {95 test $+$};
+\node[box]             (in) at (8.2,0.7)  {5 test $-$};
+\node[box,fill=warnbg] (hp) at (8.2,-0.7) {990 test $+$};
+\node[box]             (hn) at (8.2,-1.9) {8\,910 test $-$};
+\draw[arr] (all) -- node[above,sloped,font=\footnotesize]{1\%} (ill);
+\draw[arr] (all) -- node[below,sloped,font=\footnotesize]{99\%} (hea);
+\draw[arr] (ill) -- node[above,sloped,font=\footnotesize]{95\%} (ip);
+\draw[arr] (ill) -- node[below,sloped,font=\footnotesize]{5\%} (in);
+\draw[arr] (hea) -- node[above,sloped,font=\footnotesize]{10\%} (hp);
+\draw[arr] (hea) -- node[below,sloped,font=\footnotesize]{90\%} (hn);
+\end{tikzpicture}
+\caption{Example~\ref{ex:screening} in natural frequencies. Of the
+$95+990=1085$ positives, only $95$, about $8.8\%$, are ill.}
+\label{fig:tree}
+\end{figure}
+
+\begin{misconception}
+\emph{``The model is 95\% accurate, so a positive result is 95\%
+reliable.''} This is the \emph{base-rate fallacy}. When the condition
+being detected is rare (fraud, rare diseases, security threats), even
+a good classifier produces mostly false alarms. In machine learning the
+quantity $\Prob(D\mid +)$ is called the \emph{precision}, and it is
+reported alongside sensitivity (\emph{recall}) for exactly this reason
+(Chapter~\ref{ch:classification}).
+\end{misconception}
+
+\subsection{From Bayes' theorem to a classifier}
+
+Bayes' theorem turns any model of how data are generated within each
+class, $p(\vx\mid y)$, into a classifier:
+\begin{equation}
+\Prob(Y=k\mid\vx)=\frac{p(\vx\mid k)\,\Prob(Y=k)}{\sum_{j}p(\vx\mid j)\,\Prob(Y=j)} .
+\label{eq:bayesclass}
+\end{equation}
+Assigning $\vx$ to the class with the largest posterior probability is
+the \emph{Bayes classifier}. It has the smallest possible
+misclassification rate, and it is the benchmark against which all
+classifiers are judged (Chapter~\ref{ch:classification}). The
+difficulty is that $p(\vx\mid k)$ is unknown and, when $\vx$ has many
+components, very hard to estimate. The simplest practical answer is to
+assume that the components are independent within each class:
+\begin{equation}
+p(\vx\mid k)=\prod_{j=1}^p p(x_j\mid k).
+\label{eq:naive}
+\end{equation}
+This is the \emph{naive Bayes} classifier. The assumption is rarely
+true, but the classifier often works well, and it was the basis of the
+first effective e-mail spam filters.
+
+\begin{example}[A naive Bayes spam filter]
+\label{ex:naivebayes}
+From a collection of labelled e-mails, $40\%$ are spam. The word
+\emph{free} appears in $50\%$ of spam and $5\%$ of genuine (``ham'')
+messages; the word \emph{meeting} appears in $5\%$ of spam and $30\%$
+of ham. A new message contains both words. Using \eqref{eq:bayesodds}
+and \eqref{eq:naive},
+\[
+\text{posterior odds}
+ =\frac{0.4}{0.6}\times\frac{0.50}{0.05}\times\frac{0.05}{0.30}
+ =0.667\times10\times0.167=1.11,
+\]
+so $\Prob(\text{spam}\mid\text{words})=1.11/2.11=0.53$. The word
+\emph{free} alone would give odds $6.67$ and probability $0.87$; the
+word \emph{meeting} is evidence for ham and pulls the probability
+back down. Each word contributes one likelihood-ratio factor, which is
+why naive Bayes is easy to compute and to explain.
+\end{example}
+
+\begin{aitools}
+Ask an AI assistant: ``A test is 99\% accurate and the disease affects
+1 in 1000 people. If I test positive, what is the chance I have the
+disease?'' Check its answer with \eqref{eq:bayes}. Then ask it to
+explain the result using natural frequencies, as in
+Figure~\ref{fig:tree}, and judge whether its explanation is correct
+and clear. Assistants usually get this right now, but small changes to
+the wording sometimes produce errors; finding them is good practice.
+\end{aitools}
 
 \section{Key Distributions and Where AI Uses Them}
+\label{sec:distributions}
+
+A small number of distributions do most of the work in statistics and
+AI. Table~\ref{tab:distributions} lists them with their roles; the
+paragraphs that follow give details for the most important ones.
+
+\begin{table}[ht]
+\centering
+\caption{Common distributions and their roles in statistics and AI.}
+\label{tab:distributions}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Distribution & Mean, variance & Where it appears in AI \\
+\midrule
+Bernoulli$(p)$ & $p$, $p(1-p)$ & Binary labels; output of a logistic or sigmoid unit; dropout masks \\
+Binomial$(n,p)$ & $np$, $np(1-p)$ & Number correct on a test set; accuracy of a model \\
+Categorical$(\bm p)$ & -- & Multi-class labels; softmax output; next-token distribution of an LLM \\
+Poisson$(\lambda)$ & $\lambda$, $\lambda$ & Counts: website visits, insurance claims, word frequencies \\
+Uniform$(a,b)$ & $\frac{a+b}2$, $\frac{(b-a)^2}{12}$ & Random number generation; weight initialisation; random search \\
+Normal$(\mu,\sigma^2)$ & $\mu$, $\sigma^2$ & Regression errors; weight initialisation; noise in diffusion models \\
+Multivariate normal & $\bm\mu$, $\bm\Sigma$ & Gaussian processes; latent space of VAEs; Kalman filter \\
+Exponential$(\lambda)$ & $1/\lambda$, $1/\lambda^2$ & Waiting times; survival analysis; queueing in computer systems \\
+Beta$(a,b)$ & $\frac{a}{a+b}$, -- & Prior for a probability; Thompson sampling in A/B tests \\
+Dirichlet$(\bm\alpha)$ & -- & Prior for a probability vector; topic models \\
+Student $t_\nu$ & $0$, $\frac{\nu}{\nu-2}$ & Small-sample inference; robust regression with heavy tails \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Bernoulli and binomial.} A Bernoulli variable takes the
+value $1$ with probability $p$ and $0$ otherwise:
+$p(x)=p^x(1-p)^{1-x}$, $x\in\{0,1\}$. The number of successes in $n$
+independent Bernoulli trials is binomial,
+\begin{equation}
+\Prob(X=k)=\binom nk p^k(1-p)^{n-k},\qquad k=0,1,\dots,n .
+\label{eq:binomial}
+\end{equation}
+
+\begin{example}[How lucky was that score?]
+\label{ex:binomial}
+A model that is correct on $85\%$ of cases in the long run is tested on
+$20$ independent items. The number correct is Binomial$(20,0.85)$, with
+mean $17$ and standard deviation $\sqrt{20(0.85)(0.15)}=1.60$. The
+probability that it scores a perfect $20/20$ is
+$0.85^{20}=0.039$, and the probability of $18$ or more correct is
+$0.40$. A ``perfect score'' on a small test is therefore weak evidence
+that a model is better than $85\%$ accurate; Section~\ref{sec:limits}
+makes this precise.
+\end{example}
+
+\paragraph{Categorical and softmax.} A categorical variable takes one
+of $K$ values with probabilities $p_1,\dots,p_K$. Neural networks
+produce these probabilities with the \emph{softmax} function, which
+maps any real scores $z_1,\dots,z_K$ to a PMF:
+\begin{equation}
+p_k=\operatorname{softmax}(\bm z)_k=\frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}} .
+\label{eq:softmax2}
+\end{equation}
+For $K=2$ the softmax reduces to the logistic (sigmoid) function
+$p=1/(1+e^{-z})$ with $z=z_1-z_2$, which links logistic regression and
+neural-network classifiers (Exercise~\ref{ex:sigmoid}).
+
+\paragraph{Normal.} The normal density is
+\begin{equation}
+f(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\Bigl\{-\frac{(x-\mu)^2}{2\sigma^2}\Bigr\}.
+\label{eq:normal}
+\end{equation}
+Its importance comes from the central limit theorem
+(Section~\ref{sec:limits}), from its convenient algebra (sums and
+linear transformations of normal variables are normal), and from the
+fact that, among all distributions with a given mean and variance, it
+has the largest entropy, so it makes the fewest additional assumptions.
+In Chapter~\ref{ch:likelihood} we show that assuming normal errors
+turns maximum likelihood into least squares.
+
+\paragraph{Multivariate normal.} A random vector
+$\bm X\in\R^p$ is multivariate normal with mean $\bm\mu$ and
+covariance matrix $\bm\Sigma$ if its density is
+\begin{equation}
+f(\vx)=(2\pi)^{-p/2}\lvert\bm\Sigma\rvert^{-1/2}
+\exp\Bigl\{-\tfrac12(\vx-\bm\mu)^\top\bm\Sigma^{-1}(\vx-\bm\mu)\Bigr\}.
+\label{eq:mvn}
+\end{equation}
+Its marginal and conditional distributions are again normal, and the
+conditional mean is linear in the conditioning variables. This
+property is the basis of Gaussian process regression
+(Chapter~\ref{ch:gp}) and the Kalman filter
+(Chapter~\ref{ch:timeseries}).
+
+\paragraph{Beta.} The Beta$(a,b)$ density on $[0,1]$ is proportional
+to $p^{a-1}(1-p)^{b-1}$. If the prior for a success probability is
+Beta$(a,b)$ and we observe $k$ successes in $n$ trials, the posterior
+is Beta$(a+k,\,b+n-k)$. This simple updating rule drives Thompson
+sampling, a method used to decide in real time which version of a web
+page or advertisement to show (Chapter~\ref{ch:abtesting}).
 
 \section{Limit Theorems and Why Big Data Works}
+\label{sec:limits}
+
+Two theorems explain why averages computed from large samples are
+reliable. Let $X_1,\dots,X_n$ be independent and identically
+distributed (i.i.d.) with mean $\mu$ and variance $\sigma^2$, and let
+$\bar X_n=n^{-1}\sum_{i=1}^n X_i$.
+
+\begin{theorem}[Weak law of large numbers]
+\label{thm:lln}
+For every $\varepsilon>0$,
+$\Prob\bigl(\lvert\bar X_n-\mu\rvert>\varepsilon\bigr)\to0$ as
+$n\to\infty$.
+\end{theorem}
+
+\begin{proof}
+$\E(\bar X_n)=\mu$ and $\Var(\bar X_n)=\sigma^2/n$. By Chebyshev's
+inequality,
+$\Prob(\lvert\bar X_n-\mu\rvert>\varepsilon)\le\sigma^2/(n\varepsilon^2)\to0$.
+\end{proof}
+
+\begin{theorem}[Central limit theorem]
+\label{thm:clt}
+As $n\to\infty$, the distribution of
+$\sqrt n(\bar X_n-\mu)/\sigma$ converges to the standard normal
+distribution $N(0,1)$.
+\end{theorem}
+
+Figure~\ref{fig:lln} illustrates the law of large numbers: the running
+accuracy of a model whose true accuracy is $0.85$ wanders at first but
+settles near $0.85$. Figure~\ref{fig:clt} illustrates the central
+limit theorem: even for strongly skewed exponential data, the
+standardised mean of $30$ observations is close to normal.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\textwidth]{ch02_lln.pdf}
+\caption{The law of large numbers. Four simulated sequences of test
+items for a model with true accuracy $0.85$ (dashed line). The running
+accuracy is erratic for small $n$ and settles as $n$ grows.}
+\label{fig:lln}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{ch02_clt.pdf}
+\caption{The central limit theorem. Histograms of $20{,}000$ standardised
+means of $n$ exponential observations, with the $N(0,1)$ density.
+The skewness visible for $n=1$ and $n=5$ has largely gone by $n=30$.}
+\label{fig:clt}
+\end{figure}
+
+\begin{misconception}
+\emph{``The central limit theorem says that large data sets are
+normally distributed.''} It says that the \emph{sample mean} (and
+other averages) is approximately normal when $n$ is large. The data
+themselves keep whatever distribution they have: incomes remain
+skewed however many households we survey.
+\end{misconception}
+
+\subsection{How many test cases are enough?}
+
+A model's accuracy on a test set of $m$ independent cases is a sample
+proportion $\hat p$. By the central limit theorem it is approximately
+normal with standard error $\sqrt{p(1-p)/m}$.
+
+\begin{example}[A confidence interval for accuracy]
+\label{ex:accuracy}
+A model is correct on $850$ of $m=1000$ test cases, so $\hat p=0.85$.
+The estimated standard error is
+$\sqrt{0.85\times0.15/1000}=0.0113$, and an approximate 95\%
+confidence interval is $0.85\pm1.96\times0.0113=(0.828,\,0.872)$. A
+competing model with accuracy $0.86$ on a different set of 1000 cases
+is therefore not clearly better. Chapter~\ref{ch:evaluation} shows how
+to compare two models on the \emph{same} test set, which is more
+efficient.
+\end{example}
+
+The normal approximation is a large-sample result. A
+\emph{concentration inequality} gives a guarantee for every $n$.
+
+\begin{theorem}[Hoeffding's inequality\adv]
+\label{thm:hoeffding}
+If $X_1,\dots,X_m$ are independent with values in $[0,1]$ and mean
+$p$, then for every $\varepsilon>0$,
+\begin{equation}
+\Prob\bigl(\lvert\hat p-p\rvert\ge\varepsilon\bigr)\le2e^{-2m\varepsilon^2}.
+\label{eq:hoeffding}
+\end{equation}
+\end{theorem}
+
+Setting the right-hand side equal to $\delta$ and solving gives the
+number of test cases needed so that $\hat p$ is within $\varepsilon$
+of $p$ with probability at least $1-\delta$:
+\begin{equation}
+m\ge\frac{\ln(2/\delta)}{2\varepsilon^2}.
+\label{eq:hoeffdingn}
+\end{equation}
+For $\varepsilon=0.02$ and $\delta=0.05$, $m\ge4612$. The normal
+approximation with the worst case $p=0.5$ gives $m\ge2401$; Hoeffding's
+bound is more conservative because it makes no approximation.
+Inequalities of this kind are the building blocks of statistical
+learning theory (Section~\ref{sec:theory}), where they are extended
+to hold uniformly over a class of models.
+
+\subsection{Simulation: probability by computer}
+
+The law of large numbers also justifies \emph{Monte Carlo} methods:
+to find $\E\,g(X)$, simulate many independent draws of $X$ and average
+$g$ over them. For example, the probability that two dice sum to at
+least $10$ is $6/36=0.1667$; in $100{,}000$ simulated rolls the
+proportion was $0.1650$. Monte Carlo methods power Bayesian computation
+(Chapter~\ref{ch:bayes}), the bootstrap (Chapter~\ref{ch:resampling}),
+and the sampling step of every generative AI model.
+
+\begin{lstlisting}[language=Python,caption={Monte Carlo estimate of a
+probability (from \texttt{code/ch02/ch02\_probability.py}).},label=lst:mc]
+import numpy as np
+rng = np.random.default_rng(2026)              # fix the seed
+rolls = rng.integers(1, 7, size=(100_000, 2)).sum(axis=1)
+print(np.mean(rolls >= 10))                    # approx 0.1667
+\end{lstlisting}
+
+\begin{lstlisting}[language=R,caption={The same estimate in R.},label=lst:mcR]
+set.seed(2026)
+rolls <- sample(1:6, 1e5, replace = TRUE) + sample(1:6, 1e5, replace = TRUE)
+mean(rolls >= 10)                              # approx 0.1667
+\end{lstlisting}
+
+\begin{bridgebox}[The i.i.d.\ assumption]
+Both limit theorems assume independent, identically distributed
+observations. When a model is trained on one population and used on
+another (different hospitals, provinces, years or languages), the test
+data are no longer drawn from the training distribution, and accuracy
+measured on the training population may not carry over. Machine
+learning calls this \emph{distribution shift}; survey statisticians
+call it a mismatch between the sampled and the target population.
+Chapter~\ref{ch:uq} returns to it.
+\end{bridgebox}
 
 \section{Information Theory: Entropy, Cross-Entropy and KL Divergence\adv}
+\sectionmark{Information Theory}
+\label{sec:info}
+
+Information theory, founded by \textcite{shannon1948}, supplies the
+loss functions of modern AI. We work with a discrete distribution
+$p=(p_1,\dots,p_K)$ and logarithms to base $2$ (bits); natural
+logarithms (nats) are also common and change only the units.
+
+\begin{definition}[Entropy, cross-entropy and KL divergence]
+\label{def:entropy}
+The \emph{entropy} of $p$ is $H(p)=-\sum_k p_k\log p_k$. The
+\emph{cross-entropy} of a model distribution $q$ relative to the true
+distribution $p$ is $H(p,q)=-\sum_k p_k\log q_k$. The
+\emph{Kullback--Leibler divergence} \parencite{kullback1951} is
+\begin{equation}
+D_{\mathrm{KL}}(p\,\|\,q)=\sum_k p_k\log\frac{p_k}{q_k}=H(p,q)-H(p).
+\label{eq:kl}
+\end{equation}
+\end{definition}
+
+Entropy measures uncertainty: it is zero when one outcome is certain
+and largest, $\log K$, when all $K$ outcomes are equally likely. A
+fair coin has entropy $1$ bit. Cross-entropy is the average number of
+bits needed to encode outcomes from $p$ using a code designed for $q$;
+the KL divergence is the extra cost of using the wrong distribution.
+
+\begin{theorem}[Gibbs' inequality]
+\label{thm:gibbs}
+$D_{\mathrm{KL}}(p\,\|\,q)\ge0$, with equality if and only if $p=q$.
+\end{theorem}
+
+\begin{proof}
+Since $\log$ is concave, Jensen's inequality gives
+\[
+-D_{\mathrm{KL}}(p\,\|\,q)=\sum_k p_k\log\frac{q_k}{p_k}
+\le\log\sum_k p_k\frac{q_k}{p_k}=\log\sum_k q_k\le\log1=0,
+\]
+where the sums run over $k$ with $p_k>0$. Equality in Jensen's inequality requires
+$q_k/p_k$ to be constant, that is, $q=p$.
+\end{proof}
+
+\begin{example}[Measuring a model's error in bits]
+\label{ex:entropy}
+The true next-word distribution over three words is
+$p=(0.5,\,0.25,\,0.25)$ and a model predicts $q=(0.4,\,0.4,\,0.2)$.
+Then
+\[
+H(p)=0.5(1)+0.25(2)+0.25(2)=1.5\text{ bits},
+\]
+\[
+H(p,q)=-\bigl[0.5\log_2 0.4+0.25\log_2 0.4+0.25\log_2 0.2\bigr]=1.572\text{ bits},
+\]
+so $D_{\mathrm{KL}}(p\,\|\,q)=0.072$ bits. Reversing the arguments gives
+$D_{\mathrm{KL}}(q\,\|\,p)=0.078$ bits: the KL divergence is not
+symmetric, so it is not a distance in the usual sense.
+\end{example}
+
+\begin{bridgebox}[Cross-entropy loss is maximum likelihood]
+A classifier is trained on observed labels $y_1,\dots,y_n$ by
+minimising the average cross-entropy between the observed label (a
+distribution with all its mass on $y_i$) and the predicted
+distribution $\hat q_i$:
+\[
+\text{loss}=-\frac1n\sum_{i=1}^n\log\hat q_i(y_i).
+\]
+This is exactly the negative log-likelihood of the data divided by
+$n$, so minimising cross-entropy is maximum likelihood estimation
+(Chapter~\ref{ch:likelihood}). Because $H(p,q)=H(p)+D_{\mathrm{KL}}(p\,\|\,q)$
+and $H(p)$ does not depend on the model, minimising cross-entropy also
+minimises the KL divergence from the true distribution to the model.
+A language model's \emph{perplexity} is $2^{H(p,q)}$ in bits, the
+effective number of equally likely words the model is choosing among;
+in Example~\ref{ex:entropy} it is $2^{1.572}=2.97$, against $2^{1.5}=2.83$
+for the true distribution.
+\end{bridgebox}
+
+\begin{frontier}
+Large language models can learn a new task from a few examples placed
+in the prompt, without any change to their parameters.
+\textcite{xie2022} propose that this \emph{in-context learning} can be
+understood as implicit Bayesian inference: the model behaves as if it
+holds a prior over possible tasks and updates it, by
+\eqref{eq:bayes}, with the examples in the prompt. Whether, and how
+far, trained models really behave like Bayesian learners is an active
+research question at the boundary of statistics and AI.
+\end{frontier}
 
 \section*{Summary}
 \addcontentsline{toc}{section}{Summary}
 
+\begin{keyideas}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Random variables are described by PMFs, PDFs and CDFs. A
+  classifier's output is a PMF.
+\item Conditional probability is defined by
+  $p(y\mid x)=p(x,y)/p(x)$. The chain rule built from it is the
+  structure of every language model.
+\item $\E(Y\mid X)$ is the best predictor under squared-error loss;
+  every regression method estimates it.
+\item Bayes' theorem updates a prior into a posterior. Ignoring the
+  prior (the base rate) produces the most common error in
+  interpreting classifiers.
+\item A small set of distributions (Bernoulli, categorical, normal,
+  Beta and others) appear throughout AI.
+\item The law of large numbers and the central limit theorem justify
+  test-set evaluation and Monte Carlo methods, provided the data are
+  i.i.d.
+\item Cross-entropy loss is the negative log-likelihood; minimising it
+  minimises the KL divergence between the data and the model.
+\end{itemize}
+\end{keyideas}
+
 \section*{Exercises}
 \addcontentsline{toc}{section}{Exercises}
 
+\subsection*{Conceptual}
+
+\exercise Explain, with an example from your own field, the
+difference between $\Prob(A\mid B)$ and $\Prob(B\mid A)$.
+
+\exercise A random variable has density $f(x)=2$ on $[0,0.5]$ and
+zero elsewhere. Explain why a density greater than $1$ is not a
+contradiction.
+
+\exercise Give an example of two variables that are strongly dependent
+but have zero correlation, different from the one in
+Section~\ref{sec:expect}. Why does this matter for choosing between a
+linear model and a flexible machine-learning model?
+
+\exercise Explain in words why the base rate matters more for a fraud
+detection system than for a system that classifies e-mails into
+``work'' and ``personal''.
+
+\subsection*{Computational}
+
+\exercise Using Table~\ref{tab:joint}, compute $\Prob(\text{Tertiary}\mid\text{Employed})$
+and $\Prob(\text{Tertiary}\mid\text{Unemployed})$. Construct a joint
+table with the same margins in which education and employment are
+independent.
+
+\exercise Prove the law of total variance \eqref{eq:totalvar}.
+
+\exercise For the screening test of Example~\ref{ex:screening}, plot
+$\Prob(D\mid+)$ against the prevalence for prevalence between $0.001$
+and $0.5$. At what prevalence does a positive result become more
+likely than not to be a true case?
+
+\exercise In Example~\ref{ex:naivebayes}, a further word,
+\emph{invoice}, appears in $10\%$ of spam and $20\%$ of ham. Compute the
+probability of spam for a message containing \emph{free},
+\emph{meeting} and \emph{invoice}.
+
+\exercise\label{ex:sigmoid} Show that for $K=2$ the softmax
+\eqref{eq:softmax2} gives $p_1=1/(1+e^{-(z_1-z_2)})$.
+
+\exercise Starting from a Beta$(1,1)$ (uniform) prior for the
+click-through rate of an advertisement, find the posterior after
+observing $12$ clicks in $200$ views. Report the posterior mean and
+compare it with the sample proportion.
+
+\exercise Compute the entropy, in bits, of the softmax probabilities
+$(0.844,\,0.114,\,0.042)$ from Example~\ref{ex:temp} of
+Chapter~\ref{ch:intro}. How does it change at temperatures
+$\tau=0.5$ and $\tau=2$? Interpret the result.
+
+\exercise Use \eqref{eq:hoeffdingn} to find how many test questions a
+benchmark needs so that a model's measured accuracy is within one
+percentage point of its true accuracy with probability $0.99$.
+
+\subsection*{Project}
+
+\exercise[Project]\label{ex:lfsjoint} Using the most recent Labour
+Force Survey micro-data from the Pakistan Bureau of Statistics,
+(a) construct the weighted joint distribution of education level and
+employment status for adults in the labour force, separately for women
+and men; (b) compute the conditional unemployment rate by education for
+each sex; (c) test whether education and employment status are
+independent; (d) write a one-page note explaining your findings to a
+policy audience, taking care to distinguish
+$\Prob(\text{unemployed}\mid\text{education})$ from
+$\Prob(\text{education}\mid\text{unemployed})$.
+
 \section*{Further Reading}
 \addcontentsline{toc}{section}{Further Reading}
+
+\textcite{blitzstein2019} is a clear and thorough introduction to
+probability with many examples, and \textcite{wasserman2004} covers
+probability and inference concisely at a more advanced level.
+\textcite{jaynes2003} develops probability as the logic of reasoning
+under uncertainty. \textcite{cover2006} is the standard text on
+information theory. For the probabilistic view of machine learning,
+see \textcite[Chapters 2--6]{murphy2022}.
