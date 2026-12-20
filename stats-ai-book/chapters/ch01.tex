@@ -1,0 +1,822 @@
+% ============================================================
+%  Chapter 1
+% ============================================================
+\chapter[Statistics, Data Science and AI]{Statistics, Data Science and AI: One Discipline, Three Names}
+\label{ch:intro}
+
+\begin{objectives}
+After studying this chapter you should be able to:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+  \item explain how statistics, machine learning and artificial
+        intelligence grew from the same ideas and where they differ;
+  \item distinguish the goals of \emph{inference} and \emph{prediction},
+        and say which goal a given research question serves;
+  \item describe any learning problem in terms of five components:
+        data, model, loss, optimiser and evaluation;
+  \item translate between the vocabulary of statistics and that of
+        machine learning;
+  \item fit a regression line both by the classical closed-form formulas
+        and by gradient descent, and explain why both give the same answer;
+  \item set up a reproducible computing workflow for the rest of the book.
+\end{enumerate}
+\end{objectives}
+
+\section{Why a New Book on Statistics?}
+\label{sec:why}
+
+In November 2022 a chatbot called ChatGPT reached a hundred million
+users within about two months, faster than any consumer application
+before it. Since then, systems built on large language models have
+been used to write computer code, summarise court judgements, read
+X-ray images, forecast crop yields and grade examination scripts.
+Students entering a university today will spend their working lives
+beside such systems.
+
+A common reaction in statistics departments has been anxiety: if a
+machine can fit a model in seconds, what is left for the statistician?
+This book takes the opposite view. \emph{Modern artificial
+intelligence is, at its core, applied statistics carried out at very
+large scale.} A neural network is a nonlinear regression model. Its
+``training'' is the minimisation of a loss function that, in most
+cases, is a negative log-likelihood. The ``temperature'' setting of a
+chatbot controls the shape of a probability distribution from which
+the next word is sampled. Whether a new AI model is genuinely better
+than an old one is a question of hypothesis testing. Whether an
+AI-driven policy actually \emph{caused} an improvement is a question of
+causal inference, which econometricians have studied for decades.
+
+What has changed is the scale of data, the power of computers and the
+kind of question we ask. Traditional statistics courses were designed
+when a data set had fifty rows, a computer was a hand calculator, and
+the main goal was to test a hypothesis about a population parameter.
+Those ideas remain essential, but students also need to know how to
+make good predictions from a million rows and a thousand variables,
+how to measure the uncertainty of a black-box model, and how to tell
+when an algorithm is biased. This book places these modern topics
+alongside the classical ones, so that each strengthens the other.
+
+\begin{misconception}
+\emph{``AI has replaced statistics.''} In fact AI systems depend on
+statistical ideas at every stage: sampling the training data, choosing
+a loss function, regularising to avoid overfitting, validating on held
+out data, and quantifying uncertainty. What AI has replaced is the
+\emph{hand computation} of statistics, not its reasoning. Many of the
+best-known AI failures, such as models that work in the laboratory but
+not in the field, are failures of statistical thinking.
+\end{misconception}
+
+\section{A Short History: From Least Squares to Large Language Models}
+\label{sec:history}
+
+The line connecting classical statistics and modern AI is direct.
+Table~\ref{tab:timeline} lists some landmarks; each of them appears
+again later in the book.
+
+\begin{table}[ht]
+\centering
+\caption{Selected landmarks in the shared history of statistics and AI.}
+\label{tab:timeline}
+\small
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+Year & Landmark & Chapter \\
+\midrule
+1805--09 & Legendre and Gauss publish the method of least squares
+           \parencite{legendre1805,gauss1809} & \ref{ch:regression} \\
+1922 & Fisher sets out maximum likelihood estimation \parencite{fisher1922} & \ref{ch:likelihood} \\
+1933 & Neyman and Pearson formalise hypothesis testing & \ref{ch:abtesting} \\
+1958 & Rosenblatt's perceptron, the first trainable neural network
+       \parencite{rosenblatt1958} & \ref{ch:neural} \\
+1970 & Ridge regression \parencite{hoerl1970} & \ref{ch:regularisation} \\
+1979 & Efron's bootstrap \parencite{efron1979} & \ref{ch:resampling} \\
+1986 & Back-propagation popularised for training networks
+       \parencite{rumelhart1986} & \ref{ch:neural} \\
+1996 & The lasso \parencite{tibshirani1996} & \ref{ch:regularisation} \\
+2001 & Random forests; Breiman's ``two cultures'' paper
+       \parencite{breiman2001rf,breiman2001} & \ref{ch:trees} \\
+2012 & A deep convolutional network wins the ImageNet competition
+       \parencite{krizhevsky2012} & \ref{ch:deep} \\
+2014 & Variational autoencoders and generative adversarial networks
+       \parencite{kingma2014vae,goodfellow2014gan} & \ref{ch:generative} \\
+2017 & The transformer architecture \parencite{vaswani2017} & \ref{ch:llm} \\
+2018 & Double/debiased machine learning \parencite{chernozhukov2018} & \ref{ch:causalml} \\
+2020 & Diffusion models for image generation \parencite{ho2020} & \ref{ch:generative} \\
+2022 & Instruction-tuned language models trained with human feedback
+       \parencite{ouyang2022}; ChatGPT released & \ref{ch:llm} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three lessons stand out. First, many ``AI'' methods were invented by
+statisticians: the bootstrap, the lasso, random forests and boosting
+all came from statistics departments. Second, the neural network is
+not new; the perceptron is older than most of our professors. What
+made deep learning succeed after 2012 was data (large labelled
+collections such as ImageNet), hardware (graphics processing units)
+and a few statistical tricks for controlling overfitting. Third, the
+flow of ideas runs in both directions. Econometricians now use machine
+learning to estimate causal effects (Chapter~\ref{ch:causalml}), and
+computer scientists now borrow from econometrics and survey sampling to
+evaluate AI systems fairly (Chapter~\ref{ch:evaluation}).
+
+\section{The Two Cultures: Explaining versus Predicting}
+\label{sec:twocultures}
+
+In an influential paper, \textcite{breiman2001} described two
+cultures in statistical modelling. Both start from the same picture.
+Nature takes an input $\vx$ (a vector of characteristics) and produces
+an output $y$. We do not know how. We observe $n$ pairs
+$(\vx_1,y_1),\dots,(\vx_n,y_n)$, and we write
+\begin{equation}
+  y = f(\vx) + \varepsilon, \qquad \E(\varepsilon\mid\vx)=0,
+  \label{eq:basic}
+\end{equation}
+where $f$ is the systematic part and $\varepsilon$ is noise.
+
+\paragraph{The data-modelling culture} assumes a specific form for $f$,
+for example the linear model $f(\vx)=\beta_0+\beta_1x_1+\dots+\beta_px_p$,
+and a distribution for $\varepsilon$. The goal is to estimate the
+parameters $\beta_j$, attach standard errors to them, and draw
+conclusions about the population. A typical question is:
+\emph{By how much does one additional year of schooling raise monthly
+earnings, holding experience constant?} The answer is a parameter,
+$\beta_{\text{schooling}}$, and its interpretation is what matters.
+
+\paragraph{The algorithmic-modelling culture} treats $f$ as unknown and
+possibly very complicated. It does not insist on a formula. The goal is
+to find a function $\hat f$ that predicts $y$ accurately for
+\emph{new} inputs that were not used to build it. A typical question
+is: \emph{Given an applicant's records, what is the probability that
+this loan will default?} The answer is a prediction, and its accuracy
+on new cases is what matters.
+
+\textcite{shmueli2010} sharpened the distinction under the title
+``to explain or to predict?''. A model that explains well need not
+predict well, and the reverse is also true. Table~\ref{tab:cultures}
+summarises the differences.
+
+\begin{table}[ht]
+\centering
+\caption{Inference and prediction compared.}
+\label{tab:cultures}
+\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+ & Inference (explaining) & Prediction \\
+\midrule
+Target & Parameters $\vbeta$ and their meaning & Accurate $\hat y$ for new $\vx$ \\
+Typical model & Linear, logistic, ARIMA & Boosted trees, neural networks \\
+Key output & Estimates, standard errors, $p$-values & Test-set error, ROC curve \\
+Judged by & Correct specification, unbiasedness & Out-of-sample accuracy \\
+Main danger & Omitted variables, confounding & Overfitting, data leakage \\
+Typical user & Economist, epidemiologist & Engineer, risk analyst \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{example}[Two questions, one data set]
+\label{ex:twoquestions}
+Suppose the Labour Force Survey gives us wages, education, age,
+gender, province and occupation for 40{,}000 workers.
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+  \item A policy analyst asks whether the gender wage gap remains after
+        accounting for education and occupation. This is an
+        \emph{inference} question. We need an interpretable coefficient
+        and an honest standard error; a black-box model with excellent
+        accuracy would not answer it.
+  \item A bank asks for an estimate of an applicant's income because
+        the applicant did not report one. This is a \emph{prediction}
+        question. Interpretability is useful but secondary; what matters
+        is a small prediction error on new applicants.
+\end{enumerate}
+\end{example}
+
+Modern work increasingly needs both cultures at once. To estimate a
+causal effect when there are hundreds of possible control variables,
+we can use machine learning to predict the outcome and the treatment
+from the controls, then use classical inference on what remains. This
+is the idea behind double machine learning (Chapter~\ref{ch:causalml};
+see also \textcite{mullainathan2017} and \textcite{athey2019}). This
+book aims to make readers fluent in both cultures.
+
+\begin{misconception}
+\emph{``A model with a high $R^2$ or high accuracy has found the true
+relationship.''} Prediction accuracy says nothing about causation.
+Ice-cream sales predict drowning deaths very well, because both rise
+in hot weather; banning ice cream would save no one. Chapter~\ref{ch:causal}
+develops the tools needed to tell the difference.
+\end{misconception}
+
+\section{Anatomy of a Learning Problem}
+\label{sec:anatomy}
+
+Every method in this book, from the sample mean to a large language
+model, can be described with the same five components. Learning to see
+these five components is the most useful habit a student can develop.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=4mm and 6mm,
+  box/.style={draw=accent,fill=bridge,rounded corners=2pt,
+              minimum width=19mm,minimum height=9mm,align=center,
+              font=\small},
+  arr/.style={-Stealth,thick,accent}]
+\node[box] (data) {Data\\ $\{(\vx_i,y_i)\}$};
+\node[box,right=of data] (model) {Model\\ $f(\vx;\vtheta)$};
+\node[box,right=of model] (loss) {Loss\\ $L(\vtheta)$};
+\node[box,right=of loss] (opt) {Optimiser\\ $\hat\vtheta$};
+\node[box,below=8mm of opt] (eval) {Evaluation\\ on new data};
+\draw[arr] (data) -- (model);
+\draw[arr] (model) -- (loss);
+\draw[arr] (loss) -- (opt);
+\draw[arr] (opt) -- (eval);
+\draw[arr,dashed] (eval.west) -| node[pos=0.25,below,font=\footnotesize]
+      {revise model or collect more data} (data.south);
+\end{tikzpicture}
+\caption{The five components of a learning problem. The dashed arrow
+shows that modelling is a cycle, not a single pass.}
+\label{fig:anatomy}
+\end{figure}
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Data.} A sample of observations
+  $\mathcal{D}=\{(\vx_i,y_i)\}_{i=1}^n$. How the sample was drawn matters
+  enormously. A model trained on urban hospital records may fail in
+  rural clinics. This is the old statistical problem of the target
+  population, now usually called \emph{distribution shift}.
+\item \textbf{Model.} A family of candidate functions $f(\vx;\vtheta)$
+  indexed by parameters $\vtheta$. In linear regression $\vtheta$ has
+  $p+1$ elements; in a large language model it has billions.
+\item \textbf{Loss.} A function that measures how badly a candidate
+  fits the data. The most common is the mean squared error,
+  \begin{equation}
+    L(\vtheta)=\frac1n\sum_{i=1}^n\bigl(y_i-f(\vx_i;\vtheta)\bigr)^2 .
+    \label{eq:mse}
+  \end{equation}
+  Minimising an average loss over the sample is called
+  \emph{empirical risk minimisation} \parencite{vapnik1998}.
+\item \textbf{Optimiser.} A procedure for finding the minimising
+  parameters $\hat\vtheta=\argmin_{\vtheta}L(\vtheta)$. Sometimes there
+  is a formula, as in ordinary least squares. Usually there is not, and
+  we use an iterative algorithm such as gradient descent.
+\item \textbf{Evaluation.} An honest assessment of how well
+  $f(\cdot;\hat\vtheta)$ performs on data it has not seen, using a
+  held-out test set or cross-validation (Chapter~\ref{ch:regression}).
+\end{enumerate}
+
+\begin{definition}[Risk and empirical risk]
+\label{def:risk}
+For a loss function $\ell(y,\hat y)$, the \emph{risk} of a prediction
+rule $f$ is its expected loss over the population,
+$R(f)=\E\bigl[\ell\bigl(Y,f(\vX)\bigr)\bigr]$. The \emph{empirical
+risk} is the sample average
+$\hat R(f)=n^{-1}\sum_{i=1}^n\ell\bigl(y_i,f(\vx_i)\bigr)$.
+\end{definition}
+
+The central difficulty of the subject is that we can compute only
+$\hat R$, but we care about $R$. A flexible enough model can drive
+$\hat R$ to zero by memorising the sample, while $R$ stays large. This
+is \emph{overfitting}, and much of this book is about controlling it.
+
+\begin{bridgebox}[Estimation is training]
+A statistician says ``we \emph{estimated} the regression coefficients
+by least squares.'' A machine-learning engineer says ``we
+\emph{trained} the model by minimising the MSE loss.'' They have done
+exactly the same thing. Likewise, maximising the log-likelihood of a
+logistic regression is identical to minimising the ``binary
+cross-entropy loss'' used to train neural-network classifiers
+(Chapter~\ref{ch:likelihood}).
+\end{bridgebox}
+
+\section{A Dictionary for Two Tribes}
+\label{sec:dictionary}
+
+Much confusion between statisticians and computer scientists is only a
+matter of words. Table~\ref{tab:dictionary} is a translation guide.
+Readers will find it useful to return to it often.
+
+\begin{table}[ht]
+\centering
+\caption{Statistics and machine learning vocabulary.}
+\label{tab:dictionary}
+\small
+\begin{tabularx}{\textwidth}{@{}X X@{}}
+\toprule
+Statistics & Machine learning / AI \\
+\midrule
+Estimation, fitting & Training, learning \\
+Covariates, regressors, explanatory variables & Features, inputs \\
+Response, dependent variable & Target, label, output \\
+Parameters, coefficients & Weights \\
+Intercept & Bias (not the same as statistical bias!) \\
+Regression; classification & Supervised learning \\
+Cluster analysis, density estimation & Unsupervised learning \\
+Sample used for estimation & Training set \\
+Out-of-sample data & Test set, held-out set \\
+Penalised estimation, shrinkage & Regularisation, weight decay \\
+Negative log-likelihood & Loss, cross-entropy \\
+Link function & Activation function \\
+Observation & Instance, example, data point \\
+Measurement error in $y$ & Label noise \\
+Indicator (dummy) variables & One-hot encoding \\
+Latent variable model & Embedding, representation learning \\
+Population shift, external validity & Distribution shift, domain adaptation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{One Line, Two Cultures: A Worked Example}
+\label{sec:worked}
+
+We now fit the simplest possible model in two ways. The data are
+deliberately small so that every number can be checked by hand.
+
+\begin{example}[Least squares by formula]
+\label{ex:ols}
+Five observations are
+\[
+\begin{array}{c|ccccc}
+x_i & 1 & 2 & 3 & 4 & 5\\ \hline
+y_i & 2 & 4 & 5 & 4 & 5
+\end{array}
+\]
+We fit $y=\beta_0+\beta_1x+\varepsilon$. The sample means are
+$\bar x=3$ and $\bar y=4$. The deviations give
+\[
+S_{xy}=\sum(x_i-\bar x)(y_i-\bar y)
+      =(-2)(-2)+(-1)(0)+(0)(1)+(1)(0)+(2)(1)=6,
+\]
+\[
+S_{xx}=\sum(x_i-\bar x)^2=4+1+0+1+4=10 .
+\]
+The least-squares estimates are therefore
+\begin{equation}
+\hat\beta_1=\frac{S_{xy}}{S_{xx}}=0.6, \qquad
+\hat\beta_0=\bar y-\hat\beta_1\bar x=4-0.6\times3=2.2 .
+\label{eq:olsresult}
+\end{equation}
+The fitted values are $2.8$, $3.4$, $4.0$, $4.6$ and $5.2$; the residuals
+are $-0.8$, $0.6$, $1.0$, $-0.6$ and $-0.2$; and the residual sum of squares
+is $\text{SSE}=2.4$. Since the total sum of squares is
+$\text{SST}=\sum(y_i-\bar y)^2=6$, the coefficient of determination is
+$R^2=1-2.4/6=0.60$. Figure~\ref{fig:fit} shows the fit.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.66\textwidth]{ch01_fit.pdf}
+\caption{The five data points of Example~\ref{ex:ols} and the least-squares
+line. Dashed segments are the residuals whose squares are minimised.}
+\label{fig:fit}
+\end{figure}
+
+The formulas in \eqref{eq:olsresult} exist because the squared-error
+loss of a linear model is a quadratic function of the parameters, and a
+quadratic has a minimum that can be found by setting derivatives to
+zero. For a neural network, no such formula exists. The machine-learning
+answer is to walk downhill on the loss surface.
+
+\begin{example}[Least squares by gradient descent]
+\label{ex:gd}
+Write the mean squared error \eqref{eq:mse} for the line,
+\[
+L(\beta_0,\beta_1)=\frac1n\sum_{i=1}^n(y_i-\beta_0-\beta_1x_i)^2 .
+\]
+Its partial derivatives, with residuals $r_i=y_i-\beta_0-\beta_1x_i$, are
+\begin{equation}
+\frac{\partial L}{\partial\beta_0}=-\frac2n\sum_{i=1}^n r_i,\qquad
+\frac{\partial L}{\partial\beta_1}=-\frac2n\sum_{i=1}^n x_ir_i .
+\label{eq:grad}
+\end{equation}
+The gradient points uphill, so we move a small step in the opposite
+direction. With a \emph{learning rate} $\eta>0$, the update rule is
+\begin{equation}
+\beta_j^{(t+1)}=\beta_j^{(t)}-\eta\,
+   \frac{\partial L}{\partial\beta_j}\Big|_{\vbeta^{(t)}},\qquad j=0,1.
+\label{eq:gdupdate}
+\end{equation}
+Start at $\beta_0^{(0)}=\beta_1^{(0)}=0$ and take $\eta=0.05$. At the
+start every residual equals $y_i$, so $\sum r_i=20$ and
+$\sum x_ir_i=2+8+15+16+25=66$. Hence
+\[
+\frac{\partial L}{\partial\beta_0}=-\tfrac25(20)=-8,\qquad
+\frac{\partial L}{\partial\beta_1}=-\tfrac25(66)=-26.4,
+\]
+and the first step gives
+$\beta_0^{(1)}=0+0.05\times8=0.40$ and
+$\beta_1^{(1)}=0+0.05\times26.4=1.32$. The MSE falls from $17.20$ to
+$1.65$ in a single step. Continuing on a computer
+(Listing~\ref{lst:gd}) gives Table~\ref{tab:gdpath}.
+\end{example}
+
+\begin{table}[ht]
+\centering
+\caption{Gradient-descent iterations for Example~\ref{ex:gd}
+($\eta=0.05$). The values converge to the OLS solution
+$(2.2,\,0.6)$ and the MSE to $\text{SSE}/n=0.48$.}
+\label{tab:gdpath}
+\small
+\begin{tabular}{@{}rccc@{}}
+\toprule
+Iteration $t$ & $\beta_0^{(t)}$ & $\beta_1^{(t)}$ & MSE \\
+\midrule
+0    & 0.0000 & 0.0000 & 17.2000 \\
+1    & 0.4000 & 1.3200 & 1.6464 \\
+2    & 0.3640 & 1.0680 & 1.1047 \\
+3    & 0.4072 & 1.1040 & 1.0669 \\
+10   & 0.6072 & 1.0412 & 0.9418 \\
+50   & 1.3946 & 0.8231 & 0.5981 \\
+100  & 1.8566 & 0.6951 & 0.5015 \\
+500  & 2.1996 & 0.6001 & 0.4800 \\
+1000 & 2.2000 & 0.6000 & 0.4800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{ch01_gd.pdf}
+\caption{Gradient descent for Example~\ref{ex:gd}. (a) The path of
+$(\beta_0^{(t)},\beta_1^{(t)})$ over the contours of the loss surface,
+ending at the OLS solution. (b) The MSE falls rapidly and then levels
+off at its minimum.}
+\label{fig:gd}
+\end{figure}
+
+Three observations from this example carry through the whole book.
+\begin{enumerate}[leftmargin=*]
+\item \emph{Both cultures reach the same answer.} Gradient descent
+  found the least-squares estimate without using its formula. This is
+  why the loss-and-optimiser view generalises: it works for models
+  where no formula exists.
+\item \emph{The path is not straight.} Figure~\ref{fig:gd}(a) shows a
+  quick drop into a long, narrow valley, followed by a slow walk along
+  it. The valley is narrow because $x$ is not centred, so $\beta_0$ and
+  $\beta_1$ are strongly correlated. Centring or standardising the
+  inputs, an old piece of statistical advice, makes the valley rounder
+  and gradient descent much faster (Exercise~\ref{ex:centre}). Neural
+  networks use the same idea under the name \emph{batch
+  normalisation}.
+\item \emph{The learning rate matters.} If $\eta$ is too small,
+  progress is slow; if it is too large, the iterates overshoot and
+  diverge (Exercise~\ref{ex:eta}). Choosing $\eta$ is our first
+  example of a \emph{hyperparameter}: a setting that is not estimated
+  from the loss itself but must be tuned.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python,caption={Least squares by formula
+and by gradient descent (file \texttt{code/ch01/ch01\_ols\_vs\_gd.py},
+abridged).},label=lst:gd]
+import numpy as np
+x = np.array([1, 2, 3, 4, 5], dtype=float)
+y = np.array([2, 4, 5, 4, 5], dtype=float)
+
+# Classical statistics: closed-form least squares
+b1 = np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean())**2)
+b0 = y.mean() - b1 * x.mean()
+print("OLS:", b0, b1)                    # 2.2 0.6
+
+# Machine learning: gradient descent on the MSE
+eta, w0, w1 = 0.05, 0.0, 0.0
+for t in range(2000):
+    r = y - w0 - w1 * x                  # residuals
+    w0 -= eta * (-2 * np.mean(r))
+    w1 -= eta * (-2 * np.mean(x * r))
+print("GD: ", round(w0, 4), round(w1, 4)) # 2.2 0.6
+\end{lstlisting}
+
+\begin{lstlisting}[language=R,caption={The same example in R
+(file \texttt{code/ch01/ch01\_ols\_vs\_gd.R}).},label=lst:gdR]
+x <- c(1, 2, 3, 4, 5); y <- c(2, 4, 5, 4, 5)
+coef(lm(y ~ x))                          # closed form: 2.2, 0.6
+
+eta <- 0.05; b <- c(0, 0)
+for (t in 1:2000) {
+  r <- y - b[1] - b[2] * x
+  b <- b - eta * c(-2 * mean(r), -2 * mean(x * r))
+}
+round(b, 4)                              # gradient descent: 2.2, 0.6
+\end{lstlisting}
+
+\begin{bridgebox}[A neuron is a regression]
+The model $\hat y=\beta_0+\beta_1x$ is exactly a single artificial
+neuron with weight $\beta_1$, bias $\beta_0$ and an identity activation.
+Replace the identity by the logistic function and you have logistic
+regression; stack many such neurons in layers and you have a neural
+network (Chapter~\ref{ch:neural}). Training each of them uses
+\eqref{eq:gdupdate}, with the gradients computed by the chain rule.
+\end{bridgebox}
+
+\section{Statistics Inside a Large Language Model}
+\label{sec:insidellm}
+
+To show that the link between statistics and AI is not limited to
+simple models, consider what a chatbot does when it answers a question.
+A large language model is a conditional probability model. Given the
+words (more precisely, \emph{tokens}) so far, $w_1,\dots,w_{t-1}$, it
+outputs a probability for every possible next token $w$ in its
+vocabulary $\mathcal V$:
+\begin{equation}
+\Prob(w_t=w\mid w_1,\dots,w_{t-1})
+  =\frac{\exp(z_w/\tau)}{\sum_{v\in\mathcal V}\exp(z_v/\tau)},
+\label{eq:softmax}
+\end{equation}
+where the scores $z_w$ are computed by a neural network and $\tau>0$ is
+the \emph{temperature}. Equation~\eqref{eq:softmax} is the softmax
+function, the same form as the multinomial logit model that
+econometricians use for choice among several alternatives.
+
+\begin{itemize}[leftmargin=*]
+\item \emph{Training} chooses the network's parameters to maximise the
+  likelihood of a very large collection of text, which is the same as
+  minimising the cross-entropy loss: Fisher's maximum likelihood at
+  enormous scale.
+\item \emph{Generation} draws $w_t$ at random from
+  \eqref{eq:softmax}, appends it, and repeats. This is sequential
+  sampling from a fitted distribution.
+\item \emph{Temperature} reshapes the distribution. As $\tau\to0$ all
+  the probability goes to the highest-scoring token (deterministic
+  output); large $\tau$ flattens the distribution (more varied output).
+\item \emph{Evaluation} uses perplexity, the exponential of the average
+  negative log-likelihood on held-out text: a direct descendant of the
+  likelihood-based model comparison taught in classical courses.
+\end{itemize}
+
+\begin{example}[Temperature]
+\label{ex:temp}
+Suppose that after the words ``The capital of Pakistan is'' the model
+gives scores $z=(4,\,2,\,1)$ to the tokens \emph{Islamabad},
+\emph{Karachi} and \emph{Lahore}. With $\tau=1$ the probabilities are
+proportional to $e^4,e^2,e^1$, that is, approximately
+$(0.84,\,0.11,\,0.04)$. With $\tau=0.5$ the scores are doubled before
+exponentiating, giving approximately $(0.98,\,0.02,\,0.00)$; the model
+becomes almost certain. With $\tau=2$ they are halved, giving
+approximately $(0.63,\,0.23,\,0.14)$, and the wrong answers are chosen
+more than a third of the time. Chapter~\ref{ch:llm} returns to these
+ideas.
+\end{example}
+
+\begin{misconception}
+\emph{``A language model looks up the correct answer.''} It samples
+from a probability distribution learned from text. A fluent but false
+statement, often called a \emph{hallucination}, is a high-probability
+sequence that happens to be untrue. Measuring and reducing such errors
+is a statistical problem of calibration and evaluation
+(Chapters~\ref{ch:uq} and~\ref{ch:evaluation}).
+\end{misconception}
+
+\section{The Modern Statistical Workflow}
+\label{sec:workflow}
+
+Statistics today is practised on a computer, and results must be
+reproducible: another researcher with the same data and code should
+obtain the same numbers. The rest of this book assumes the following
+tools. All of them are free.
+
+\begin{description}[leftmargin=1em,style=nextline]
+\item[Python] The main language of AI. We use \texttt{numpy} for
+  arrays, \texttt{pandas} for data frames, \texttt{matplotlib} for
+  graphs, \texttt{scikit-learn} for classical machine learning,
+  \texttt{statsmodels} for econometrics, and \texttt{PyTorch} for deep
+  learning.
+\item[R] The main language of academic statistics, with excellent
+  packages for regression, Bayesian analysis and causal inference.
+  Every major example in the book is given in both languages.
+\item[Notebooks] Jupyter or Quarto documents combine code, output and
+  explanation in one file, and are well suited to laboratory work.
+  Google Colab runs Python notebooks in a browser at no cost, which is
+  useful where laboratory computers are limited.
+\item[Version control] Git and GitHub record every change to code and
+  data, so earlier versions can always be recovered.
+\end{description}
+
+Good practice also includes setting the random seed whenever random
+numbers are used (for example \texttt{np.random.seed(2026)} in Python
+or \texttt{set.seed(2026)} in R), keeping the raw data untouched and
+writing all cleaning steps as code, and recording the versions of the
+software used.
+
+\begin{aitools}
+AI assistants such as ChatGPT, Claude or Gemini can explain a concept
+in another way, find an error in code, or suggest how to plot a
+result. Used well, they are a patient tutor. Used badly, they replace
+the thinking that a course is meant to develop. We suggest three rules:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \emph{Derive first, then check.} Work the exercise yourself, then
+  ask the assistant to check it, not the other way round.
+\item \emph{Verify every number.} Assistants can produce confident,
+  wrong formulas and invented references. Run the code and look up the
+  source.
+\item \emph{Declare your use.} Follow your institution's policy and say
+  in your report how an AI tool was used.
+\end{enumerate}
+\end{aitools}
+
+\section{Data for Learning: Local Sources}
+\label{sec:localdata}
+
+Statistical ideas are learned best on data that students care about.
+Alongside standard international data sets, this book uses public data
+from Pakistan and South Asia. The main sources are:
+\begin{itemize}[leftmargin=*]
+\item the \emph{Pakistan Bureau of Statistics} (PBS), which publishes
+  the Labour Force Survey (LFS), the Household Integrated Economic
+  Survey (HIES), the Pakistan Social and Living Standards Measurement
+  survey (PSLM), price indices and census data;
+\item the \emph{State Bank of Pakistan} (SBP), whose online data portal
+  provides monetary, financial and external-sector time series;
+\item the \emph{Pakistan Demographic and Health Survey} (PDHS), part of
+  the international DHS programme, for health and population data;
+\item international sources with Pakistan coverage, such as the World
+  Bank's World Development Indicators and the IMF's statistical
+  databases.
+\end{itemize}
+Data from these sources often have the features that make real
+analysis hard: survey weights, missing values, changes in definitions
+over time and outliers. Learning to deal with them is part of learning
+statistics. The companion repository gives cleaned extracts and the
+code used to produce them; the original data should always be obtained
+from, and cited to, the publishing agency.
+
+\section{How this Book is Organised}
+\label{sec:roadmap}
+
+The book has six parts.
+\begin{description}[leftmargin=1em,style=nextline]
+\item[Part I: Foundations Rebuilt for the AI Era]
+  (Chapters~\ref{ch:intro}--\ref{ch:likelihood}) reviews probability,
+  data exploration and likelihood, always pointing to their role in AI.
+\item[Part II: Statistical Learning]
+  (Chapters~\ref{ch:regression}--\ref{ch:unsupervised}) covers
+  regression, regularisation, classification, tree ensembles and
+  unsupervised learning, the bridge between the two cultures.
+\item[Part III: Modern Computational Statistics]
+  (Chapters~\ref{ch:resampling}--\ref{ch:uq}) treats the bootstrap,
+  Bayesian computation, Gaussian processes and conformal prediction.
+\item[Part IV: Deep Learning and Generative AI through a Statistical Lens]
+  (Chapters~\ref{ch:neural}--\ref{ch:evaluation}) explains neural
+  networks, transformers, language models and generative models as
+  statistical models, and shows how to evaluate them.
+\item[Part V: Causality, Econometrics and AI]
+  (Chapters~\ref{ch:causal}--\ref{ch:timeseries}) develops causal
+  inference, quasi-experimental methods, causal machine learning,
+  experimentation and forecasting.
+\item[Part VI: Responsible and Applied AI]
+  (Chapters~\ref{ch:xai}--\ref{ch:capstone}) addresses
+  interpretability, fairness and privacy, and ends with complete case
+  studies.
+\end{description}
+
+Sections marked with a star (\adv) are more demanding and may be
+omitted on a first reading or in a BS-level course. Each chapter ends
+with exercises at three levels: \emph{conceptual} questions to test
+understanding, \emph{computational} questions to be done by hand or
+with code, and a \emph{project} that uses real data.
+
+\section{Statistical Learning Theory in Brief\adv}
+\label{sec:theory}
+
+For readers who want a first look at the theory, we state precisely
+why minimising the empirical risk is reasonable, and why it can fail.
+Let $\mathcal F$ be the class of models under consideration, let
+$f^\ast=\argmin_{f\in\mathcal F}R(f)$ be the best model in the class,
+and let $\hat f=\argmin_{f\in\mathcal F}\hat R(f)$ be the model chosen
+by empirical risk minimisation. Then
+\begin{equation}
+R(\hat f)-R(f^\ast)
+  \le 2\sup_{f\in\mathcal F}\bigl|\hat R(f)-R(f)\bigr| .
+\label{eq:erm}
+\end{equation}
+\emph{Proof.} Write
+$R(\hat f)-R(f^\ast)=[R(\hat f)-\hat R(\hat f)]
++[\hat R(\hat f)-\hat R(f^\ast)]+[\hat R(f^\ast)-R(f^\ast)]$.
+The middle term is at most zero because $\hat f$ minimises $\hat R$,
+and each of the other two is at most the supremum in \eqref{eq:erm}.
+\hfill$\square$
+
+For any \emph{fixed} $f$, the law of large numbers gives
+$\hat R(f)\to R(f)$. Inequality~\eqref{eq:erm} shows that we need more:
+the convergence must be \emph{uniform} over the whole class
+$\mathcal F$. Uniform convergence holds when $\mathcal F$ is not too
+rich relative to $n$, which is measured by quantities such as the
+Vapnik--Chervonenkis dimension \parencite{vapnik1998}. A very flexible
+class, such as all polynomials of degree $n-1$, can make
+$\hat R(\hat f)=0$ while $R(\hat f)$ is large. This is overfitting
+expressed as a theorem.
+
+\begin{frontier}
+Modern deep networks often have far more parameters than observations,
+fit the training data perfectly, and yet predict well. Classical
+theory based on \eqref{eq:erm} predicts that they should overfit badly.
+Explaining this, through ideas such as \emph{implicit regularisation}
+by gradient descent and the \emph{double-descent} risk curve, is one of
+the most active research areas linking statistics and AI. Interested
+students can begin with \textcite{belkin2019}; Chapter~\ref{ch:neural}
+discusses the topic further.
+\end{frontier}
+
+\section*{Summary}
+\addcontentsline{toc}{section}{Summary}
+
+\begin{keyideas}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Modern AI is built on statistical ideas: likelihood, regression,
+  regularisation, sampling and validation.
+\item Statistical modelling serves two goals, \emph{explaining} and
+  \emph{predicting}, which need different methods and different
+  standards of evaluation. Much modern work combines them.
+\item Every learning method has five components: data, model, loss,
+  optimiser and evaluation.
+\item Estimating a model and training it are the same activity
+  described in different words (Table~\ref{tab:dictionary}).
+\item Gradient descent reaches the least-squares solution without its
+  formula; this is how models with no closed-form solution are fitted.
+\item A large language model is a conditional probability model
+  trained by maximum likelihood and used by sampling.
+\item What matters is performance on new data; empirical risk on the
+  training data is an optimistic guide to it.
+\end{itemize}
+\end{keyideas}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\subsection*{Conceptual}
+
+\exercise For each of the following questions, say whether it is
+mainly an inference question or a prediction question, and explain
+why. (a) Did the Benazir Income Support Programme raise school
+enrolment among recipient households? (b) Which customers of a mobile
+network are likely to switch to a competitor next month? (c) Is the
+effect of interest rates on inflation in Pakistan larger now than it was
+in the 2000s? (d) What will the wheat harvest in Punjab be this year?
+
+\exercise Identify the five components of a learning problem
+(Section~\ref{sec:anatomy}) for (a) estimating a population mean by the
+sample mean; (b) a spam filter for e-mail; (c) an ARIMA model for
+monthly inflation.
+
+\exercise The word ``bias'' means different things in
+Table~\ref{tab:dictionary}. Explain the difference between the
+\emph{bias} term of a neuron and the statistical \emph{bias}
+$\E(\hat\theta)-\theta$ of an estimator.
+
+\exercise Explain in your own words why a model with a very small
+training error may have a large test error. Relate your answer to
+inequality~\eqref{eq:erm}.
+
+\subsection*{Computational}
+
+\exercise Show that minimising
+$\sum_{i=1}^n(y_i-\beta_0-\beta_1x_i)^2$ by setting both partial
+derivatives to zero gives the formulas in \eqref{eq:olsresult}.
+
+\exercise\label{ex:eta} Run Listing~\ref{lst:gd} with learning rates
+$\eta=0.01,\ 0.05,\ 0.08$ and $0.09$. For each, report how many
+iterations are needed until both $|\beta_0^{(t)}-2.2|<0.001$ and
+$|\beta_1^{(t)}-0.6|<0.001$. What happens for $\eta=0.09$?
+\adv\ Show that the Hessian matrix of $L$ is
+$\mathbf H=2\begin{psmallmatrix}1&\bar x\\ \bar x&\overline{x^2}\end{psmallmatrix}$,
+and that gradient descent converges only if $\eta<2/\lambda_{\max}(\mathbf H)$.
+Compute this threshold for the data of Example~\ref{ex:ols}.
+
+\exercise\label{ex:centre} Repeat Example~\ref{ex:gd} after replacing
+$x_i$ by the centred values $x_i-\bar x$. Show that the two partial
+derivatives in \eqref{eq:grad} now depend on separate parameters, and
+compare the number of iterations needed with that in
+Table~\ref{tab:gdpath}. Relate your finding to
+Figure~\ref{fig:gd}(a).
+
+\exercise Verify the probabilities in Example~\ref{ex:temp} for
+$\tau=0.5,\ 1$ and $2$. Then show that as $\tau\to\infty$ the
+distribution \eqref{eq:softmax} tends to the uniform distribution on
+$\mathcal V$.
+
+\exercise Show that the softmax probabilities \eqref{eq:softmax} do not
+change if the same constant $c$ is added to every score $z_w$. Why is
+this useful when computing them on a computer?
+
+\subsection*{Project}
+
+\exercise[Project] Download a recent round of the Labour Force Survey
+from the PBS website. (a) Describe the sampling design and the survey
+weights. (b) Using a random 80\% of respondents, fit a linear model for
+the logarithm of monthly wages on years of schooling, age and age
+squared. (c) Interpret the schooling coefficient (inference). (d) Use
+the remaining 20\% to compute the root mean squared prediction error
+(prediction). (e) In a short report, discuss whether the model is more
+useful for explaining or for predicting, and state how, if at all, you
+used an AI assistant.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+
+\textcite{breiman2001} and \textcite{shmueli2010} are essential reading
+on the two cultures. \textcite{donoho2017} gives a statistician's
+history of data science. \textcite{efron2016} trace how computation
+transformed statistical inference. For the econometric perspective on
+machine learning, see \textcite{mullainathan2017} and
+\textcite{athey2019}. \textcite{james2021} is a gentle introduction to
+statistical learning, \textcite{hastie2009} a more advanced one, and
+\textcite{murphy2022} a comprehensive probabilistic treatment of
+machine learning.

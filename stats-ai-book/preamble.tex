@@ -1,0 +1,156 @@
+% ============================================================
+%  preamble.tex -- packages, layout and custom environments
+%  Statistics for the Age of AI
+% ============================================================
+
+% ---------- Fonts and encoding ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ---------- Page layout (CRC/Springer-like trim, 7 x 10 in) ----------
+\usepackage[paperwidth=7in,paperheight=10in,
+            inner=0.95in,outer=0.8in,top=0.9in,bottom=0.9in,
+            headsep=0.3in,footskip=0.4in]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+
+% ---------- Mathematics ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\numberwithin{equation}{chapter}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{example}{Example}[chapter]
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% Common notation
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\vx}{\bm{x}}
+\newcommand{\vX}{\bm{X}}
+\newcommand{\vy}{\bm{y}}
+\newcommand{\vbeta}{\bm{\beta}}
+\newcommand{\vtheta}{\bm{\theta}}
+\newcommand{\mX}{\mathbf{X}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+% ---------- Tables, figures, graphics ----------
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+
+% ---------- Colours and boxes ----------
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{bridge}{HTML}{E8F0F8}
+\definecolor{warnbg}{HTML}{FDF1E7}
+\definecolor{warnfr}{HTML}{B3541E}
+\definecolor{frontbg}{HTML}{EEF6EC}
+\definecolor{frontfr}{HTML}{2E6B30}
+\definecolor{codebg}{HTML}{F7F7F7}
+
+\usepackage[most]{tcolorbox}
+\tcbset{boxsep=1mm,left=2mm,right=2mm,top=1.5mm,bottom=1.5mm,
+        arc=1.5mm,fonttitle=\bfseries\small,breakable}
+
+% "Classical view <-> AI view" bridge box (the signature feature)
+\newtcolorbox{bridgebox}[1][]{colback=bridge,colframe=accent,
+  title={Classical View $\leftrightarrow$ AI View\ifx&#1&\else: #1\fi}}
+
+% Common misconception
+\newtcolorbox{misconception}{colback=warnbg,colframe=warnfr,
+  title={Common Misconception}}
+
+% Research frontier (for MPhil/PhD readers)
+\newtcolorbox{frontier}{colback=frontbg,colframe=frontfr,
+  title={Research Frontier}}
+
+% Learning objectives
+\newtcolorbox{objectives}{colback=white,colframe=accent,
+  title={Learning Objectives},fonttitle=\bfseries}
+
+% Key ideas summary
+\newtcolorbox{keyideas}{colback=bridge,colframe=accent,
+  title={Key Ideas of this Chapter}}
+
+% Using AI tools responsibly
+\newtcolorbox{aitools}{colback=white,colframe=frontfr,
+  title={Using AI Tools Responsibly}}
+
+% Starred (advanced) section marker
+\newcommand{\adv}{$^{\bigstar}$}
+
+% ---------- Code listings ----------
+\usepackage{listings}
+\lstdefinestyle{book}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{frontfr}\itshape,
+  stringstyle=\color{warnfr},
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=6pt,
+  frame=single,rulecolor=\color{gray!40},
+  breaklines=true,showstringspaces=false,
+  xleftmargin=1.5em,framexleftmargin=1.2em,
+  columns=fullflexible,keepspaces=true}
+\lstset{style=book}
+\lstdefinelanguage{Rlang}{language=R}
+
+% ---------- Headers ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\thepage\quad\textsc{\leftmark}}
+\fancyhead[RO]{\small\textsc{\rightmark}\quad\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Chapter heading style ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{accent}\raggedright}
+  {\LARGE\chaptertitlename\ \thechapter}{12pt}
+  {\rule{\textwidth}{0.8pt}\vspace{4pt}\\\huge}
+  [\vspace{2pt}\rule{\textwidth}{0.4pt}]
+\titleformat{\section}{\normalfont\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+
+% ---------- Exercises ----------
+\usepackage{enumitem}
+\newcounter{exercise}[chapter]
+\renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
+\newcommand{\exercise}[1][]{\refstepcounter{exercise}\par\medskip
+  \noindent\textbf{Exercise \theexercise}\ifx&#1&\else\ (\textit{#1})\fi.\ }
+
+% ---------- Bibliography ----------
+\usepackage[style=authoryear,backend=biber,maxcitenames=2,
+            maxbibnames=10,uniquelist=false,giveninits=true,
+            dashed=false,doi=false,url=false,isbn=false]{biblatex}
+\addbibresource{references.bib}
+
+% ---------- Index ----------
+\usepackage{makeidx}
+\makeindex
+
+% ---------- Hyperlinks (load last) ----------
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=frontfr,
+            urlcolor=accent]{hyperref}
+\usepackage{bookmark}
+\setlength{\emergencystretch}{2em}

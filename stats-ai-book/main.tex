@@ -1,0 +1,66 @@
+% ============================================================
+%  Statistics for the Age of AI:
+%  From Inference to Intelligent Systems
+%
+%  Build:  latexmk -pdf main.tex
+% ============================================================
+\documentclass[11pt,openright,twoside]{book}
+\input{preamble}
+
+\begin{document}
+
+% ---------------- Front matter ----------------
+\frontmatter
+\input{frontmatter/titlepage}
+\tableofcontents
+\input{frontmatter/preface}
+\input{frontmatter/howtouse}
+\input{frontmatter/notation}
+
+% ---------------- Main matter ----------------
+\mainmatter
+
+\part{Foundations Rebuilt for the AI Era}
+\include{chapters/ch01}
+\include{chapters/ch02}
+\include{chapters/ch03}
+\include{chapters/ch04}
+
+\part{Statistical Learning}
+\include{chapters/ch05}
+\include{chapters/ch06}
+\include{chapters/ch07}
+\include{chapters/ch08}
+\include{chapters/ch09}
+
+\part{Modern Computational Statistics}
+\include{chapters/ch10}
+\include{chapters/ch11}
+\include{chapters/ch12}
+\include{chapters/ch13}
+
+\part{Deep Learning and Generative AI through a Statistical Lens}
+\include{chapters/ch14}
+\include{chapters/ch15}
+\include{chapters/ch16}
+\include{chapters/ch17}
+\include{chapters/ch18}
+
+\part{Causality, Econometrics and AI}
+\include{chapters/ch19}
+\include{chapters/ch20}
+\include{chapters/ch21}
+\include{chapters/ch22}
+\include{chapters/ch23}
+
+\part{Responsible and Applied AI}
+\include{chapters/ch24}
+\include{chapters/ch25}
+\include{chapters/ch26}
+
+% ---------------- Back matter ----------------
+\backmatter
+\printbibliography[heading=bibintoc,title={References}]
+\printindex
+
+\end{document}

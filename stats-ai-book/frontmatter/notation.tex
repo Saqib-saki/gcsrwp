@@ -1,0 +1,35 @@
+\chapter{Notation}
+\markboth{Notation}{Notation}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$n$ & Number of observations (sample size) \\
+$p$ & Number of predictors (features) \\
+$y_i$, $\vy$ & Response for observation $i$; vector of responses \\
+$\vx_i$, $\mX$ & Predictor vector for observation $i$; $n\times p$ design matrix \\
+$\vbeta$, $\vtheta$ & Regression coefficients; generic parameter vector \\
+$\hat\theta$ & Estimator (or trained value) of $\theta$ \\
+$f$, $\hat f$ & True regression function; fitted model \\
+$\varepsilon$ & Error (noise) term \\
+$\E(\cdot)$, $\Var(\cdot)$, $\Cov(\cdot,\cdot)$ & Expectation, variance, covariance \\
+$\Prob(\cdot)$ & Probability \\
+$\ell(y,\hat y)$ & Loss for one observation \\
+$L(\vtheta)$ & Loss (objective) function over the sample \\
+$R(f)$, $\hat R(f)$ & Risk (expected loss) and empirical risk \\
+$\eta$ & Learning rate (step size) \\
+$\lambda$ & Regularisation (penalty) parameter \\
+$\tau$ & Temperature of a softmax distribution \\
+$\R^p$ & $p$-dimensional real space \\
+$\argmin$, $\argmax$ & Value at which a function is minimised, maximised \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Vectors are in bold lower case ($\vx$), matrices in bold
+upper case ($\mX$), and random variables in upper case ($X$) when it is
+necessary to distinguish them from their realised values ($x$).
