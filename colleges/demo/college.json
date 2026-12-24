@@ -1,0 +1,10 @@
+{
+  "shortName": "Demo College",
+  "fullName": "Demo Degree College, Example City",
+  "principal": "Prof. Ahmed Khan",
+  "developers": ["Prof. Saqib Munawar"],
+  "attendanceApi": "",
+  "firstRecordDate": "2027-01-04",
+  "launchDate": "2027-01-15",
+  "classes": { "brightStar": false, "dit": false, "bs": true }
+}

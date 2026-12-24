@@ -3,7 +3,8 @@
  * every file is refreshed in the background, so an upload shows the next time the app is opened.
  * You never need to edit this file when you update data.json or index.html.
  */
-const CACHE = 'gcs-portal-v106';
+const PREFIX = 'gcs-portal-';   // different for every college (tools/build.mjs), so one college's app never deletes another's saved copy
+const CACHE = PREFIX + 'v107';
 const SHELL = [
   './',
   './index.html',
@@ -37,7 +38,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

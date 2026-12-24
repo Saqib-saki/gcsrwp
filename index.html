@@ -1540,7 +1540,7 @@
     <form id="pfForm" autocomplete="off" onsubmit="return false">
       <div class="card pad">
         <div class="pf-h">👤 Name &amp; post</div>
-        <div class="field"><label>Name (as it should appear)</label><input name="name" required placeholder="e.g. Prof. Farhan Mahmood"></div>
+        <div class="field"><label>Name (as it should appear)</label><input name="name" required placeholder="e.g. Prof. Ahmed Khan"></div>
         <div class="pf-2"><div class="field"><label>Designation</label><input name="designation" list="pfDesig"></div><div class="field"><label>BS (grade)</label><input name="bs" list="pfBs"></div></div>
         <div class="field"><label>Subject</label><input name="subject"></div>
       </div>
@@ -1553,7 +1553,7 @@
       <div class="card pad">
         <div class="pf-h">📚 Extra duties / workload</div>
         <div class="field"><label>One per line (e.g. Hostel warden, BS 3rd sem — Econometrics)</label><textarea name="duties" rows="4"></textarea></div>
-        <div class="field"><label>Other names used to sign in (optional, separated by ;)</label><input name="logins" placeholder="e.g. Prof. Farhan; Mr. Farhan"></div>
+        <div class="field"><label>Other names used to sign in (optional, separated by ;)</label><input name="logins" placeholder="e.g. Prof. Ahmed; Mr. Farhan"></div>
       </div>
       <datalist id="pfDesig"><option>Principal</option><option>Professor</option><option>Associate Professor</option><option>Assistant Professor</option><option>Lecturer</option><option>Librarian</option></datalist>
       <datalist id="pfBs"><option>BS-17</option><option>BS-18</option><option>BS-19</option><option>BS-20</option></datalist>
@@ -1695,6 +1695,30 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- COLLEGE SETTINGS: everything that differs from college to college. tools/build.mjs swaps this block for each college. -->
+<script>
+/*COLLEGE-START*/
+window.COLLEGE = {
+  "id": "gcs",
+  "shortName": "GGCS RWP",
+  "nameForMessages": "GCS Rawalpindi",
+  "backupName": "GCS RWP",
+  "fullName": "Govt. Graduate College Satellite Town, Rawalpindi",
+  "principal": "Prof. Dr. Athar Qaseem",
+  "principalRole": "Principal",
+  "principalMessage": "Learn with purpose, teach with passion, and together let us make every day at GGCS a step towards excellence.",
+  "developers": ["Saqib Munawar", "Ashar Shahzad", "Dr. Ismail Abbasi"],
+  "ownerName": "saqib munawar",
+  "attendanceApi": "https://script.google.com/macros/s/AKfycbwJaHeWGXadRXS795nZ7pAtDghM-pY_2Xc6xqscH5-hW_XsVM3rMk8-cshBB9GXTsIy1Q/exec",
+  "firstRecordDate": "2026-09-01",
+  "launchDate": "2026-10-08",
+  "periodTimes": { "I": "8:30–9:15", "II": "9:15–10:00", "III": "10:00–10:45", "IV": "10:45–11:30", "V": "11:30–12:15", "VI": "12:15–1:00", "VII": "1:00–1:45" },
+  "ditRoom": "Room 18 (M-B)",
+  "coverage1": "Covers 1st Year Science, I.C.S and Arts groups (roll 1–1350) and DIT Semester 1 (roll 1401–1500).",
+  "coverage2": "Covers all 2nd Year groups: F.Sc (M, E), I.C.S (C1, C2, C3, H), General Science (G) and Arts (A1–A3, B1–B3, D1–D3), roll 1–1300."
+};
+/*COLLEGE-END*/
+</script>
 <script src="timetable-engine.js"></script>
 <script src="timetable-engine-2.js"></script>
 <script src="timetable-bs.js"></script>
@@ -1708,9 +1732,12 @@
   /* ---------- helpers ---------- */
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /** '2026-10-08' → '8 Oct' */
+  const dMon = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('Sept', 'Sep');
+  const LS = COLLEGE.id + '.';   // each college keeps its own saved data, even when two colleges' apps are on one phone
   const store = {
-    get(k) { try { return localStorage.getItem('gcs.' + k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem('gcs.' + k, v); } catch (e) {} }
+    get(k) { try { return localStorage.getItem(LS + k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(LS + k, v); } catch (e) {} }
   };
   function linkify(text) {
     return esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
@@ -1745,10 +1772,10 @@
   }
 
   /* ---------- data ---------- */
-  const APP_NAME = 'GGCS RWP';
+  const APP_NAME = COLLEGE.shortName;
   // v16.2: the server address is also built in, so a phone that could not read data.json (weak signal, old saved copy) still sends attendance
-  const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbwJaHeWGXadRXS795nZ7pAtDghM-pY_2Xc6xqscH5-hW_XsVM3rMk8-cshBB9GXTsIy1Q/exec';
-  let DATA = { collegeName: 'Govt. Graduate College Satellite Town, Rawalpindi', appName: 'GCS Rawalpindi Portal', faculty: {}, notices: [], resources: [], attendanceApi: API_DEFAULT };
+  const API_DEFAULT = COLLEGE.attendanceApi || '';
+  let DATA = { collegeName: COLLEGE.fullName, appName: COLLEGE.shortName, faculty: {}, notices: [], resources: [], attendanceApi: API_DEFAULT };
   let dataLoaded = false;
 
   async function loadData() {
@@ -1993,7 +2020,7 @@
   /* ---------- faculty ---------- */
   /* ---------- faculty: full staff list + profile with workload (from the timetables) ---------- */
   const DESIG_ORDER = ['Principal', 'Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'Librarian'];
-  const PERIOD_TIMES = { I: '8:30–9:15', II: '9:15–10:00', III: '10:00–10:45', IV: '10:45–11:30', V: '11:30–12:15', VI: '12:15–1:00', VII: '1:00–1:45' };
+  const PERIOD_TIMES = COLLEGE.periodTimes;
   /* ---------- v12: timetable changes made by admins (Manage → Timetable changes) ----------
      Kept in the 'Timetable Changes' sheet; the app applies them on top of the printed timetables. */
   let TTC = []; try { TTC = JSON.parse(store.get('ttc') || '[]') || []; } catch (e) { TTC = []; }
@@ -2066,7 +2093,7 @@
         const mine = (p) => P.some((q) => p[0] === q[0] && (q[1] === 'All' || p[1] === q[1] || p[1] === 'All'));
         const hit = (e) => e.period === x.period && ttNorm(e.subject) === ttNorm(x.subject) && (e.cls ? P.some((q) => q[0] === e.cls[0]) : e.parts.some(mine));
         const label = P.map((q) => q[0] + (q[1] !== 'All' ? ' (' + q[1] + ')' : '')).join(' + ');
-        if (x.action === 'add') { const dit = Number(y) === 1 && !isSixP(x.period) && P.some((q) => q[0] === 'D'); base.push(Object.assign({ period: x.period, days: x.days || '1-6', subject: x.subject, with: dit ? 'DIT (Semester 1)' : label, room: x.room || (dit ? 'Room 18 (M-B)' : ''), teacher: x.teacher, parts: P }, dit ? { dit: true, time: (typeof DIT_SLOTS !== 'undefined' && DIT_SLOTS[x.period]) || '' } : {})); return; }
+        if (x.action === 'add') { const dit = Number(y) === 1 && !isSixP(x.period) && P.some((q) => q[0] === 'D'); base.push(Object.assign({ period: x.period, days: x.days || '1-6', subject: x.subject, with: dit ? 'DIT (Semester 1)' : label, room: x.room || (dit ? COLLEGE.ditRoom : ''), teacher: x.teacher, parts: P }, dit ? { dit: true, time: (typeof DIT_SLOTS !== 'undefined' && DIT_SLOTS[x.period]) || '' } : {})); return; }
         const next = [];
         base.forEach((e) => {
           if (!hit(e)) { next.push(e); return; }
@@ -2111,7 +2138,7 @@
   }
   function setTTC(list) { TTC = list || []; store.set('ttc', JSON.stringify(TTC)); ttcApplyData(); }
 
-  /* ---------- v12.9: the whole timetable can live in a Google Sheet ("GCS RWP — Timetable (edit here)") ----------
+  /* ---------- v12.9: the whole timetable can live in a Google Sheet ("… — Timetable (edit here)") ----------
      Server action ttBase returns its rows; they replace the printed timetables built into the app (a tab left empty →
      the built-in one is used). Timetable Changes are applied on top as before. */
   let TTS = null;
@@ -2329,7 +2356,7 @@
         const s = { id, name: j.name, login: j.name, pin: j.pin, designation: $('ntDesig').value, subject: $('ntSubj').value.trim() };
         const link = appLink().replace(/^https?:\/\//, '').replace(/\/$/, '');
         $('ntSlip').innerHTML = (dup ? '<p class="note">' + esc(dup.name) + ' already had a profile — here is the sign-in.</p>' : '') +
-          '<div class="pin-slip" style="margin-top:10px"><div class="ps-top"><img src="icons/college-logo.png" alt="">GGCS RWP · Staff sign-in</div><div class="ps-name">' + esc(s.name) + '</div><div class="ps-sub">' + esc([s.designation, s.subject].filter(Boolean).join(' · ')) + '</div>' +
+          '<div class="pin-slip" style="margin-top:10px"><div class="ps-top"><img src="icons/college-logo.png" alt="">' + esc(APP_NAME) + ' · Staff sign-in</div><div class="ps-name">' + esc(s.name) + '</div><div class="ps-sub">' + esc([s.designation, s.subject].filter(Boolean).join(' · ')) + '</div>' +
           '<div class="ps-row"><span>Sign-in name</span><b>' + esc(s.login) + '</b></div><div class="ps-pin">' + esc(s.pin) + '</div><div class="ps-how">Open <b>' + esc(link) + '</b> → Staff sign-in (bottom of the home screen) → type your name and PIN. Keep your PIN private.</div>' +
           '<div class="ps-act no-print"><button id="ntSend">📤 Send</button><button id="ntCopy">📋 Copy</button></div></div>' +
           '<p class="note">' + (j.created ? 'New sign-in created.' : 'This teacher already had a sign-in — same PIN shown.') + ' Give their classes in Manage → Timetable changes (e.g. 🪑 Vacant classes or 👤 teacher left).</p>';
@@ -2539,7 +2566,7 @@
   }
 
   /* ---------- v9.2: monthly class record (attendance register + that month's test) ---------- */
-  const REG_START = '2026-09';
+  const REG_START = COLLEGE.firstRecordDate.slice(0, 7);
   const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const monthLabel = (m) => MONTH_NAMES[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4);
   let regMonth = '', regCache = {}, regClassKey = '';
@@ -2669,7 +2696,7 @@
     let h = regControls(ctx, true) + regTitle(ctx);
     h += '<div class="reg-sheet">';
     // print header
-    h += '<div class="reg-print-head print-only"><img src="icons/college-logo.png" alt=""><div><div class="rph-college">' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + '</div>' +
+    h += '<div class="reg-print-head print-only"><img src="icons/college-logo.png" alt=""><div><div class="rph-college">' + esc(DATA.collegeName || COLLEGE.fullName) + '</div>' +
       '<div class="rph-title">' + (l30 ? '30-Day Attendance Register' : 'Monthly Class Record') + ' — ' + esc(mon) + '</div></div><img src="icons/hed-logo.png" alt=""></div>';
     h += '<div class="reg-meta"><div><span>Class</span><b>' + esc(regClassName(ctx)) + '</b><small>' + esc(regGroupNames(ctx)) + '</small></div>' +
       '<div><span>Subject</span><b>' + esc(j.subject) + '</b></div><div><span>Teacher</span><b>' + esc(ctx.teacher) + '</b></div><div><span>' + (l30 ? 'Days' : 'Month') + '</span><b>' + esc(mon) + '</b></div></div>';
@@ -2722,7 +2749,7 @@
     if (c.low.length) h += '<div class="section-title">⚠️ Short attendance (below 75%) · ' + c.low.length + '</div><div class="card pad reg-low">' +
       c.low.map((r) => '<span><b>' + r.roll + '</b> ' + esc(r.name) + ' — <em>' + r.pct + '%</em> (' + r.p + '/' + r.marked + ')</span>').join('') + '</div>';
     h += '<div class="reg-sign print-only"><div>Teacher’s signature</div><div>Head of Department</div><div>Principal</div></div>';
-    h += '<p class="note reg-foot">Generated by GGCS RWP on ' + esc(fmtDate(todayISO())) + '.</p></div>';
+    h += '<p class="note reg-foot">Generated by ' + esc(APP_NAME) + ' on ' + esc(fmtDate(todayISO())) + '.</p></div>';
     $('regOut').innerHTML = h;
     wireRegister(ctx, j);
   }
@@ -2751,7 +2778,7 @@
     const c = sessCalc(j), pc = (v) => (v === null || v === undefined ? '—' : v + '%'), lowCls = (v, lim) => (v !== null && v !== undefined && v < lim ? ' low' : '');
     const upto = fmtDate(todayISO());
     let h = regControls(ctx, true) + regTitle(ctx) + '<div class="reg-sheet">';
-    h += '<div class="reg-print-head print-only"><img src="icons/college-logo.png" alt=""><div><div class="rph-college">' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + '</div>' +
+    h += '<div class="reg-print-head print-only"><img src="icons/college-logo.png" alt=""><div><div class="rph-college">' + esc(DATA.collegeName || COLLEGE.fullName) + '</div>' +
       '<div class="rph-title">Class Record — Whole Session (up to ' + esc(upto) + ')</div></div><img src="icons/hed-logo.png" alt=""></div>';
     h += '<div class="reg-meta"><div><span>Class</span><b>' + esc(regClassName(ctx)) + '</b><small>' + esc(regGroupNames(ctx)) + '</small></div>' +
       '<div><span>Subject</span><b>' + esc(j.subject) + '</b></div><div><span>Teacher</span><b>' + esc(ctx.teacher) + '</b></div><div><span>Period</span><b>Session till ' + esc(upto) + '</b></div></div>';
@@ -2788,7 +2815,7 @@
     if (c.low.length) h += '<div class="section-title">⚠️ Short attendance — whole session (below 75%) · ' + c.low.length + '</div><div class="card pad reg-low">' +
       c.low.map((r) => '<span><b>' + r.roll + '</b> ' + esc(r.name) + ' — <em>' + r.pct + '%</em> (' + r.p + '/' + r.marked + ')</span>').join('') + '</div>';
     h += '<div class="reg-sign print-only"><div>Teacher’s signature</div><div>Head of Department</div><div>Principal</div></div>';
-    h += '<p class="note reg-foot">Generated by GGCS RWP on ' + esc(upto) + '.</p></div>';
+    h += '<p class="note reg-foot">Generated by ' + esc(APP_NAME) + ' on ' + esc(upto) + '.</p></div>';
     $('regOut').innerHTML = h;
     wireRegister(ctx, j);
     document.querySelectorAll('#regOut .reg-mon[data-mon]').forEach((b) => { b.onclick = () => { regMonth = b.dataset.mon; render(); window.scrollTo(0, 0); }; });
@@ -2944,7 +2971,7 @@
     const cell = (d, p) => { const e = L.find((x) => x.period === p && (bsDays(x.days) || []).indexOf(d) >= 0); return e ? '<b>' + esc(e.subject) + '</b><span class="ttnote">' + esc(e.teacher === 'CTI' || !e.teacher ? 'Teacher to be announced' : e.teacher) + '</span>' : '<span style="color:var(--muted)">—</span>'; };
     let h = '<div class="card"><div class="overflow-x"><table class="wl bs-tt"><thead><tr><th>Day</th><th>' + esc(slots.I) + '</th><th>' + esc(slots.II) + '</th></tr></thead><tbody>' +
       DAYS.map((dn, i) => '<tr><td class="period">' + dn + '</td><td>' + cell(i + 1, 'I') + '</td><td>' + cell(i + 1, 'II') + '</td></tr>').join('') + '</tbody></table></div></div>';
-    h += '<p class="note">Room 18 (M-B). Semester 1 subjects: ICT, Intro to MS-Office, Computer Networks, Operating System, Intro to Programming and Library Activities. DIT students (roll 1401–1500) also see this by typing their roll number in the 1st Year timetable.</p>';
+    h += '<p class="note">' + esc(COLLEGE.ditRoom) + '. Semester 1 subjects: ICT, Intro to MS-Office, Computer Networks, Operating System, Intro to Programming and Library Activities. DIT students (roll 1401–1500) also see this by typing their roll number in the 1st Year timetable.</p>';
     $('bsOut').innerHTML = h;
   }
   /** Bright Star section timetable (whole section, or one combination) */
@@ -2976,8 +3003,8 @@
     const saved = store.get('roll');
     $('rollInput').value = saved || '';
     $('ttCoverage').textContent = ttYear === 2
-      ? 'Covers all 2nd Year groups: F.Sc (M, E), I.C.S (C1, C2, C3, H), General Science (G) and Arts (A1–A3, B1–B3, D1–D3), roll 1–1300.'
-      : 'Covers 1st Year Science, I.C.S and Arts groups (roll 1–1350) and DIT Semester 1 (roll 1401–1500).';
+      ? COLLEGE.coverage2
+      : COLLEGE.coverage1;
     setTimeout(() => { if (!('ontouchstart' in window)) $('rollInput').focus(); }, 150);
   }
 
@@ -3026,7 +3053,7 @@
   $('ttAnother').addEventListener('click', () => { go('/timetable/y' + ttYear); $('rollInput').value = ''; });
   $('ttShare').addEventListener('click', async () => {
     const url = location.href;
-    const text = 'My ' + yearLabel(ttYear) + ' time table — GCS Rawalpindi';
+    const text = 'My ' + yearLabel(ttYear) + ' time table — ' + COLLEGE.nameForMessages;
     try {
       if (navigator.share) { await navigator.share({ title: text, url }); return; }
       await navigator.clipboard.writeText(url); toast('Link copied');
@@ -3361,7 +3388,7 @@
   /* ---------- v11.8: student photos (private — served only to signed-in staff and to the student) ---------- */
   const PH_BLANK = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40"><rect width="30" height="40" fill="#d5dde3"/><circle cx="15" cy="15" r="7" fill="#9aa9b4"/><path d="M3 40c1-9 6-13 12-13s11 4 12 13z" fill="#9aa9b4"/></svg>');
   const PH_MEM = {};
-  const phLs = (y, r) => 'gcs.ph.' + y + '.' + r;
+  const phLs = (y, r) => LS + 'ph.' + y + '.' + r;
   function phGet(y, r) {
     const k = y + '|' + r; if (k in PH_MEM) return PH_MEM[k];
     try { const v = localStorage.getItem(phLs(y, r)); if (v !== null) { PH_MEM[k] = v; return v; } } catch (e) {}
@@ -3370,7 +3397,7 @@
   function phSet(y, r, v) { PH_MEM[y + '|' + r] = v; try { localStorage.setItem(phLs(y, r), v); } catch (e) {} }
   function phReset(y) {
     Object.keys(PH_MEM).forEach((k) => { if (k.indexOf(y + '|') === 0) delete PH_MEM[k]; });
-    try { const pre = 'gcs.ph.' + y + '.'; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf(pre) === 0) localStorage.removeItem(k); } } catch (e) {}
+    try { const pre = LS + 'ph.' + y + '.'; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf(pre) === 0) localStorage.removeItem(k); } } catch (e) {}
   }
   const avatar = (roll) => '<img class="sp" data-roll="' + roll + '" src="' + PH_BLANK + '" alt="" loading="lazy">';
   /** fills every img.sp[data-roll] inside box with the student's photo (phone copy first, then the server) */
@@ -3383,13 +3410,13 @@
     if (!attAuth || !navigator.onLine) return;
     const rolls = imgs.map((im) => Number(im.dataset.roll)).filter((r, i, a) => r && a.indexOf(r) === i);
     if (!rolls.length) return;
-    let ver = null; try { ver = localStorage.getItem('gcs.phv.' + y); } catch (e) {}
+    let ver = null; try { ver = localStorage.getItem(LS + 'phv.' + y); } catch (e) {}
     const have = rolls.filter((r) => phGet(y, r) !== undefined);
     try {
       for (let i = 0; i < rolls.length; i += 200) {
         const part = rolls.slice(i, i + 200);
         const j = await attApi('classPhotos', { year: y, rolls: part, have: have.filter((r) => part.indexOf(r) >= 0), v: ver });
-        if (j.reset) { phReset(y); try { localStorage.setItem('gcs.phv.' + y, j.v); } catch (e) {} ver = j.v; }
+        if (j.reset) { phReset(y); try { localStorage.setItem(LS + 'phv.' + y, j.v); } catch (e) {} ver = j.v; }
         Object.keys(j.photos || {}).forEach((r) => phSet(y, r, j.photos[r]));
         (j.none || []).forEach((r) => phSet(y, r, ''));
       }
@@ -3424,18 +3451,18 @@
     try { const j = await attApi('scope'); const before = JSON.stringify([attAuth.role, attAuth.owner, attAuth.pins, attAuth.ctrl, attAuth.duty]); meApply(j); store.set('attAuth', JSON.stringify(attAuth)); if (JSON.stringify([attAuth.role, attAuth.owner, attAuth.pins, attAuth.ctrl, attAuth.duty]) !== before) { $('mgYear') && ($('mgYear').dataset.for = ''); render(); } }
     catch (e) { if (/PIN|sign in/i.test(e.message || '')) { recSignOut(); render(); } }
   }
-  /* v13.3: duties — timetable incharge (Prof. Amin Iqbal), 1st/2nd Year student lists (Dr. Ateeq ul Jaleel), BS student lists (Dr. Muhammad Ismaeel) */
+  /* v13.3: duties — timetable incharge, 1st/2nd Year student lists, BS student lists */
   const myDuty = () => (attAuth && attAuth.duty) || {};
   const dutyTT = () => isOwnerUser() || !!myDuty().tt;
   const dutyStu = (y) => isOwnerUser() || !!(isBS(y) ? myDuty().bs : myDuty().inter);
   const dutyAnyStu = () => isOwnerUser() || !!(myDuty().inter || myDuty().bs);
-  /* v13.4: enter marks for any class group / subject (Prof. Muhammad Naseer-ul-Hassan) — a Controller only for his own classes */
+  /* v13.4: enter marks for any class group / subject — a Controller only for his own classes */
   const marksAny = (y) => isOwnerUser() || (!!myDuty().marks && (!attAuth || attAuth.role !== 'Controller' || (attAuth.ctrl === 'bs' ? isBS(y) : !isBS(y))));
   // v13.0: only the owner changes data; other admins see everything (view only)
-  const isOwnerUser = () => isAdminUser() && (!!attAuth.owner || nameKey(attAuth.name) === 'saqib munawar');
+  const isOwnerUser = () => isAdminUser() && (!!attAuth.owner || (!!COLLEGE.ownerName && nameKey(attAuth.name) === COLLEGE.ownerName));
   /* v11.6/11.7: no "Late" and, for now, no time limit — any day from 1 Sep 2026 up to today can be saved at any time.
      1 Sep – 8 Oct 2026 (before the app started) is labelled as an earlier record. */
-  const BACK_FROM = '2026-09-01', BACK_TO = '2026-10-08';
+  const BACK_FROM = COLLEGE.firstRecordDate, BACK_TO = COLLEGE.launchDate;
   const SAVE_LIMIT_H = 0;   // v11.7 soft start: 0 = any earlier day can be saved at any time (must match SAVE_LIMIT_HOURS in Code.gs)
   const isBackDate = (iso) => !!iso && iso >= BACK_FROM && iso <= BACK_TO;
   const addDaysISO = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -3447,7 +3474,7 @@
     if (!BELL || BELL.rule === false) return { state: 'none', text: '' };
     if (date > today) return { state: 'wait', text: 'That date is in the future.' };
     if (new Date(date + 'T12:00:00Z').getUTCDay() === 0) return { state: 'wait', text: 'No classes on Sunday.' };
-    if (isBackDate(date)) return { state: 'info', text: '📅 Entering an earlier record (' + dayShort(date) + '). Records of 1 Sep – 8 Oct can be entered any time.' };
+    if (isBackDate(date)) return { state: 'info', text: '📅 Entering an earlier record (' + dayShort(date) + '). Records of ' + dMon(BACK_FROM) + ' – ' + dMon(BACK_TO) + ' can be entered any time.' };
     const w = periodWin(period, date); if (!w) return { state: 'none', text: '' };
     const n = nowMinLocal(), span = fmtHM(w[0]) + '–' + fmtHM(w[1]);
     const days = Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(date + 'T12:00:00Z')) / 86400000);
@@ -3465,7 +3492,7 @@
     if (!admin && BELL && BELL.rule !== false) {
       d.min = BACK_FROM; d.max = todayISO();
       const v = d.value;
-      if (!v || v > todayISO() || v < BACK_FROM) { if (v && v !== todayISO()) dateWarnAt = Date.now(), dateWarn = v > todayISO() ? 'You can’t choose a future date.' : 'Records before 1 Sep 2026 can’t be entered.'; d.value = todayISO(); }
+      if (!v || v > todayISO() || v < BACK_FROM) { if (v && v !== todayISO()) dateWarnAt = Date.now(), dateWarn = v > todayISO() ? 'You can’t choose a future date.' : 'Records before ' + dMon(BACK_FROM) + ' ' + BACK_FROM.slice(0, 4) + ' can’t be entered.'; d.value = todayISO(); }
     } else { d.removeAttribute('min'); d.removeAttribute('max'); }
     $('attBoardLink').style.display = admin ? 'block' : 'none';
     $('attRecLink').style.display = admin ? 'block' : 'none';
@@ -3497,7 +3524,7 @@
 
   /* ---------- which classes does the signed-in teacher take? (from the timetable) ---------- */
   const SECTIONS_ALL = ['All', 'Odd', 'Even', 'Urdu Batch 1', 'Urdu Batch 2', 'Urdu Batch 3'];
-  // strips every leading title ("Prof. Dr. Javaid Iqbal" → "javaid iqbal"), same as the server's nameKey_
+  // strips every leading title ("Prof. Dr. Ahmed Khan" → "ahmed khan"), same as the server's nameKey_
   const nameKey = (n) => String(n || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/^\s*((prof|pro|pr|dr|mr|ms|mrs|miss|sir)\.?\s+)+/, '').replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
   function nearSame(a, b) {
     if (a === b) return true;
@@ -4740,7 +4767,7 @@
     const yl = s.year ? yearLabel(s.year) : '1st Year';
     const ap = pctOf(t.present, t.total), avg = has.length ? r1(has.reduce((a, x) => a + r1(100 * R.tests[x].obt / R.tests[x].total), 0) / has.length) : null;   // same average as the app
     const plain = (items) => items.map((x) => Object.assign({}, x, { sel: false }));
-    let h = '<div class="tr-page tr1"><div class="tr-head"><img src="icons/college-logo.png" alt=""><div class="c"><b>' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + '</b><span>Student Transcript · ' + esc(yl) + '</span></div><img src="icons/college-logo.png" alt="" style="visibility:hidden"></div>';
+    let h = '<div class="tr-page tr1"><div class="tr-head"><img src="icons/college-logo.png" alt=""><div class="c"><b>' + esc(DATA.collegeName || COLLEGE.fullName) + '</b><span>Student Transcript · ' + esc(yl) + '</span></div><img src="icons/college-logo.png" alt="" style="visibility:hidden"></div>';
     h += '<div class="tr-info"><table><tr><td>Name</td><td>' + esc(s.name) + '</td><td>Roll no.</td><td>' + s.roll + '</td></tr>' +
       '<tr><td>Father’s name</td><td>' + esc(s.father || '—') + '</td><td>Class</td><td>' + esc(yl) + '</td></tr>' +
       '<tr><td>Group</td><td>' + esc(groupLabel(s.group, s.year || 1)) + '</td><td>Subjects</td><td>' + esc(s.subjectGroup || '—') + '</td></tr></table>' +
@@ -4779,7 +4806,7 @@
     if (sub.length) figs.push(['Attendance by subject (%) · dashed = 75%', barSvg(sub, 75), 'h']);
     if (has.length) figs.push(['Subjects in the ' + shortTest(has[has.length - 1]) + ' test (%) · dashed = 40%', barSvg(testSubjItems(R.tests[has[has.length - 1]])), 'h']);
     if (figs.length) h += '<div class="tr-h">Progress graphs</div><div class="tr-figs">' + figs.map((f) => '<div class="tr-fig ' + (f[2] || '') + '"><div class="tr-fig-h">' + esc(f[0]) + '</div>' + f[1] + '</div>').join('') + '</div>';
-    h += '<div class="tr-sign"><div>Class Incharge</div><div>Principal</div></div><div class="tr-foot">Generated by the GGCS RWP app on ' + esc(fmtDate(todayISO())) + '. Attendance and marks as entered by the teachers up to this date. Red = below 75% attendance or below 40% marks.</div></div>';
+    h += '<div class="tr-sign"><div>Class Incharge</div><div>Principal</div></div><div class="tr-foot">Generated by the ' + esc(APP_NAME) + ' app on ' + esc(fmtDate(todayISO())) + '. Attendance and marks as entered by the teachers up to this date. Red = below 75% attendance or below 40% marks.</div></div>';
     let box = $('trPrint'); if (!box) { box = document.createElement('div'); box.id = 'trPrint'; document.body.appendChild(box); }
     box.innerHTML = h;
     // fit everything on ONE A4 page (portrait, 10 mm margins → 190 × 277 mm)
@@ -5067,10 +5094,10 @@
     } else { const x = grab(); if (x) pages.push(Object.assign(x, { head: [yearLabel(recYear), sel('G')].concat(extra) })); }
     if (!pages.length) { toast('Nothing to print yet.'); return; }
     let box = $('tabPrint'); if (!box) { box = document.createElement('div'); box.id = 'tabPrint'; document.body.appendChild(box); }
-    const college = esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi');
+    const college = esc(DATA.collegeName || COLLEGE.fullName);
     box.innerHTML = pages.map((pg, k) => '<div class="tp-page' + (k < pages.length - 1 ? ' brk' : '') + '"><h1>' + college + '</h1><h2>' + esc(title + ' · ' + pg.head.filter(Boolean).join(' · ')) + '</h2>' +
       (pg.kpi ? '<div class="kpi">' + esc(pg.kpi) + '</div>' : '') + '<div class="tp-t">' + pg.table + '</div>' +
-      '<div class="foot"><span>' + (pre === 'rs' ? 'Pass mark 40% in each subject; absent = failed. Red = below 40%.' : 'Red = below 75% attendance.') + '</span><span>Printed from the GGCS RWP app on ' + esc(fmtDate(todayISO())) + (pages.length > 1 ? ' · page ' + (k + 1) + ' of ' + pages.length : '') + '</span></div>' +
+      '<div class="foot"><span>' + (pre === 'rs' ? 'Pass mark 40% in each subject; absent = failed. Red = below 40%.' : 'Red = below 75% attendance.') + '</span><span>Printed from the ' + esc(APP_NAME) + ' app on ' + esc(fmtDate(todayISO())) + (pages.length > 1 ? ' · page ' + (k + 1) + ' of ' + pages.length : '') + '</span></div>' +
       '<div class="sign"><div>' + (pre === 'rs' ? 'Controller of Examinations' : 'Class Incharge') + '</div><div>Vice Principal</div><div>Principal</div></div></div>').join('');
     // shrink any table that is wider than the page (A4 landscape, 8 mm margins → 281 mm)
     box.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;width:281mm';
@@ -5694,7 +5721,7 @@
     const out = $('lvOut'); if (!out || !lvLast) return;
     const M = lvModel(lvLast), T = M.T, sig = {};
     const kpi = (id, v, l, cls) => { sig[id] = String(v); return '<div class="lv-kpi ' + (cls || '') + '" id="' + id + '"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    let h = '<div class="lv-head"><div class="lv-title">📺 Today’s Report — all classes<small>' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + ' · ' + esc(new Date(M.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</small></div>' +
+    let h = '<div class="lv-head"><div class="lv-title">📺 Today’s Report — all classes<small>' + esc(DATA.collegeName || COLLEGE.fullName) + ' · ' + esc(new Date(M.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</small></div>' +
       '<div class="lv-clock"><b id="lvClock">' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '</b><span>' + (M.cur ? 'Now: Period ' + esc(M.cur) : M.sunday ? 'Sunday' : 'No period running') + '</span></div></div>';
     if (M.sunday) { out.innerHTML = h + '<div class="lv-box lv-empty">Sunday — no classes today.</div>'; return; }
     h += examBanHtml(0);
@@ -5826,7 +5853,7 @@
     const d = hlData.use; if (!d || !d.staff) return '';
     const S = d.staff, nS = S.length, used = S.filter((x) => x.st !== 'never').length, inst = S.filter((x) => x.st === 'installed').length;
     const C = d.classes || [], tot = C.reduce((a, c) => a + c.total, 0), seen = C.reduce((a, c) => a + c.seen, 0), sInst = C.reduce((a, c) => a + c.inst, 0);
-    return hlWrap('📱 GGCS RWP app', 'Who is using the app', '<div class="hl-big">' +
+    return hlWrap('📱 ' + esc(APP_NAME) + ' app', 'Who is using the app', '<div class="hl-big">' +
       '<div class="hl-card"><h4>👩‍🏫 Staff</h4><b class="n">' + used + ' / ' + nS + '</b><span>have used the app · ' + inst + ' installed it</span><div class="hl-bar"><i style="width:' + (nS ? 100 * used / nS : 0).toFixed(0) + '%"></i></div></div>' +
       '<div class="hl-card"><h4>🎓 Students</h4><b class="n b">' + seen + ' / ' + tot + '</b><span>opened it on a phone · ' + sInst + ' installed it</span><div class="hl-bar"><i style="width:' + (tot ? 100 * seen / tot : 0).toFixed(0) + '%;background:#38bdf8"></i></div></div>' +
       '<div class="hl-card"><h4>By class</h4>' + C.map((c) => '<div style="display:flex;justify-content:space-between"><span>' + esc(c.name) + '</span><b>' + c.seen + ' / ' + c.total + '</b></div><div class="hl-bar"><i style="width:' + (c.total ? 100 * c.seen / c.total : 0).toFixed(0) + '%;background:#38bdf8"></i></div>').join('') + '</div></div>');
@@ -5856,7 +5883,7 @@
     while (!html && tries < F.length) { try { const r = F[hlIdx % F.length](); if (r && typeof r === 'object') { html = r.html; dur = r.dur || HL_SHOW; } else { html = r; dur = HL_SHOW; } } catch (e) { html = ''; } hlIdx++; tries++; }
     if (!html) return;
     const el = $('hlSlide');
-    el.innerHTML = html + '<div class="hl-foot"><span>' + esc(DATA.collegeName || 'GGCS Rawalpindi') + '</span><span>Live report returns in a moment…</span></div><div class="hl-prog"></div>';
+    el.innerHTML = html + '<div class="hl-foot"><span>' + esc(DATA.collegeName || COLLEGE.fullName) + '</span><span>Live report returns in a moment…</span></div><div class="hl-prog"></div>';
     el.style.setProperty('--hl-dur', dur + 's');
     clearInterval(hlEvTimer);
     const pics = el.querySelectorAll('.hl-evpics img');
@@ -5902,7 +5929,7 @@
   var pnData = null, pnNew = {};
   const appLink = () => location.href.split('#')[0].replace(/index\.html$/, '');
   function pinText(s) {
-    return 'GGCS RWP — Staff sign-in\nName: ' + s.login + '\nPIN: ' + s.pin + '\nApp: ' + appLink() +
+    return APP_NAME + ' — Staff sign-in\nName: ' + s.login + '\nPIN: ' + s.pin + '\nApp: ' + appLink() +
       '\nOpen the app → Staff sign-in (bottom of the home screen) → type your name and PIN. Please keep your PIN private.';
   }
   async function renderPins() {
@@ -5931,7 +5958,7 @@
     $('pnSum').textContent = pnData.length + ' staff · ' + nNew + ' new PIN' + (nNew === 1 ? '' : 's') + ' made now' + (off ? ' · ' + off + ' sign-in switched off' : '') + (list.length !== pnData.length ? ' · showing ' + list.length : '');
     const link = appLink().replace(/^https?:\/\//, '').replace(/\/$/, '');
     $('pnGrid').innerHTML = list.map((s) => '<div class="pin-slip" data-id="' + esc(s.id) + '">' +
-      '<div class="ps-top"><img src="icons/college-logo.png" alt="">GGCS RWP · Staff sign-in</div>' +
+      '<div class="ps-top"><img src="icons/college-logo.png" alt="">' + esc(APP_NAME) + ' · Staff sign-in</div>' +
       '<div class="ps-name">' + esc(s.name) + (s.admin ? '<span class="ps-tag">admin</span>' : '') + (!s.active ? '<span class="ps-tag">sign-in off</span>' : '') + '</div>' +
       '<div class="ps-sub">' + esc([s.designation, s.subject].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="ps-row"><span>Sign-in name</span><b>' + esc(s.login) + '</b></div>' +
@@ -6072,7 +6099,7 @@
   }
 
   /* ---------- v13.5: Principal's dashboard — at a glance, teacher ratings, irregular-teachers report ---------- */
-  const APP_LAUNCH = '2026-10-08';
+  const APP_LAUNCH = COLLEGE.launchDate;
   const DS_COL = { ok: '#1a7f4e', same: '#d9a400', later: '#e8710a', miss: '#b3261e' };
   const DS_LBL = { ok: 'In class (on time)', same: 'Same day, after the period', later: 'On a later day', miss: 'Not marked' };
   const DS_ICON = { ok: '✅', same: '🕐', later: '📅', miss: '❌', rem: '📝' };
@@ -6320,12 +6347,12 @@
     const allCls = d.years.length > 1, sinceLaunch = d.from <= APP_LAUNCH;
     $('dsAwList').innerHTML = L.length ? '<ol class="aw-list" style="margin:6px 0 10px;padding-left:1.4em;line-height:1.7">' + L.map((e, i) => '<li><b>' + esc(e.name) + '</b> — ' + Math.round(e.rate.score) + ' / 100 ' + dsStars(e.rate.stars) +
       ' <small class="sp-sub">classes taken ' + dsPct(e.rate.taken) + ' · marked in class ' + dsPct(e.rate.ontime) + (e.rate.ra !== null ? ' · results ' + dsPct(e.rate.ra) : '') + ' · ' + e.due + ' lectures</small></li>').join('') + '</ol>' : '<div class="empty">No teacher has enough lectures in this period.</div>';
-    $('dsAwNote').innerHTML = (!allCls || !sinceLaunch ? '⚠️ For the awards “since the app started”, choose <b>Classes: All classes</b> and <b>Period: Since 8 Oct</b> at the top, then Refresh. ' : '') +
+    $('dsAwNote').innerHTML = (!allCls || !sinceLaunch ? '⚠️ For the awards “since the app started”, choose <b>Classes: All classes</b> and <b>Period: Since ' + dMon(APP_LAUNCH) + '</b> at the top, then Refresh. ' : '') +
       'Ranked by the app’s teacher rating (70% classes taken and marked in class, 30% their students’ results). Showing: ' + esc(d.cls) + ', ' + esc(fmtDate(d.from)) + ' – ' + esc(fmtDate(d.to)) + '.';
   }
   function dsAwPrint() {
     const d = dsLast, L = dsAwards(); if (!d || !L.length) { toast('No teacher to award in this period'); return; }
-    const col = DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi', pr = DATA.patron || 'Prof. Dr. Athar Qaseem';
+    const col = DATA.collegeName || COLLEGE.fullName, pr = DATA.patron || COLLEGE.principal;
     const per = fmtDate(d.from < APP_LAUNCH ? APP_LAUNCH : d.from) + ' – ' + fmtDate(d.to > todayISO() ? todayISO() : d.to);
     const css = '@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#1a1a1a}.c{width:297mm;height:210mm;box-sizing:border-box;padding:11mm;page-break-after:always}' +
       '.f{height:100%;box-sizing:border-box;border:3.5mm solid #10345c;outline:1.2mm solid #c9a227;outline-offset:-6.5mm;padding:13mm 20mm;text-align:center;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 35%,#fffdf5,#fff 60%)}' +
@@ -6339,7 +6366,7 @@
       return '<div class="c"><div class="f"><div class="lg"><img src="' + spAbs('icons/hed-logo.png') + '" onerror="this.style.visibility=\'hidden\'"><div class="col">' + esc(col) + '<small>HIGHER EDUCATION DEPARTMENT · PUNJAB</small></div><img src="' + spAbs('icons/college-logo.png') + '" onerror="this.style.visibility=\'hidden\'"></div>' +
         '<div class="md">' + (['🥇', '🥈', '🥉'][i] || '🏅') + '</div><div class="ti">Best Teacher Award</div><div class="po">' + AW_POS[i].toUpperCase() + ' POSITION</div>' +
         '<div class="gl">This certificate is proudly presented to</div><div class="nm">' + esc(e.name) + '</div>' + (subj ? '<div class="sb">' + esc(subj) + '</div>' : '') +
-        '<div class="tx">in recognition of outstanding dedication to teaching — regular classes, attendance marked in class and the progress of students — from <b>' + esc(per) + '</b>, as recorded in the college app <b>GGCS RWP</b>.</div>' +
+        '<div class="tx">in recognition of outstanding dedication to teaching — regular classes, attendance marked in class and the progress of students — from <b>' + esc(per) + '</b>, as recorded in the college app <b>' + esc(APP_NAME) + '</b>.</div>' +
         '<div class="st"><div><b>' + dsPct(e.rate.taken) + '</b>classes taken</div><div><b>' + dsPct(e.rate.ontime) + '</b>marked in class</div>' + (e.rate.ra !== null ? '<div><b>' + dsPct(e.rate.ra) + '</b>students’ average</div>' : '') + '<div><b>' + e.due + '</b>lectures</div></div>' +
         '<div class="sg"><div class="dt">Date: ' + esc(fmtDate(todayISO())) + '</div><div class="p">' + esc(pr) + '<br>Principal</div></div></div></div>';
     }).join('');
@@ -6352,7 +6379,7 @@
     if (!list.length) { toast('No teacher matches this rule.'); return; }
     const rule = onlyKey ? '' : $('dsRepRule').options[$('dsRepRule').selectedIndex].text;
     const t = D.tot;
-    let h = '<div class="dsp"><div class="dsp-head"><img src="icons/college-logo.png" alt=""><div><b>' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + '</b><div>' + (onlyKey ? 'Teacher’s class-taking record' : 'Report: teachers not taking regular classes') + '</div><small>' + esc(D.cls) + ' · ' + esc(fmtDate(D.from)) + ' – ' + esc(fmtDate(D.to)) + ' · ' + D.days.length + ' working days' + (rule ? ' · ' + esc(rule) : '') + '</small></div></div>';
+    let h = '<div class="dsp"><div class="dsp-head"><img src="icons/college-logo.png" alt=""><div><b>' + esc(DATA.collegeName || COLLEGE.fullName) + '</b><div>' + (onlyKey ? 'Teacher’s class-taking record' : 'Report: teachers not taking regular classes') + '</div><small>' + esc(D.cls) + ' · ' + esc(fmtDate(D.from)) + ' – ' + esc(fmtDate(D.to)) + ' · ' + D.days.length + ' working days' + (rule ? ' · ' + esc(rule) : '') + '</small></div></div>';
     if (!onlyKey) h += '<p class="dsp-sum">College overall in this period: ' + t.due + ' lectures due · ' + (t.due ? Math.round(100 * (t.ok + t.same + t.later) / t.due) : 0) + '% taken · ' + (t.due ? Math.round(100 * t.ok / t.due) : 0) + '% marked in class · ' + t.miss + ' not marked. Teachers in this report: <b>' + list.length + '</b> of ' + D.teachers.length + '.</p>' +
       '<table class="dsp-t"><thead><tr><th>#</th><th>Teacher</th><th>Subject</th><th>Due</th><th>Taken</th><th>In class</th><th>Not marked</th><th>Results avg</th><th>Rating</th></tr></thead><tbody>' +
       list.map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td>' + esc(Object.keys(e.subj).slice(0, 2).join(', ')) + '</td><td>' + e.due + '</td><td>' + dsPct(e.rate.taken) + '</td><td>' + dsPct(e.rate.ontime) + '</td><td><b>' + e.miss + '</b></td><td>' + dsPct(e.rate.ra) + '</td><td>' + (e.rate.score === null ? '—' : e.rate.stars + ' ★ · ' + (DS_BAND[e.rate.band] || '')) + '</td></tr>').join('') + '</tbody></table>';
@@ -6360,7 +6387,7 @@
       const RM = e.list.filter((x) => x.s === 'rem');
       return '<div class="dsp-one"><b>' + esc(e.name) + '</b> — ' + e.due + ' due · ' + dsPct(e.rate.taken) + ' taken · ' + e.miss + ' not marked · ' + e.same + ' marked later the same day · ' + e.later + ' on a later day' + (RM.length ? ' · ' + RM.length + ' with a remark (' + esc([...new Set(RM.map((x) => x.part.split(' · ')[0]))].join(', ')) + ')' : '') + (e.rate.ra !== null ? ' · results average ' + dsPct(e.rate.ra) + ', pass ' + dsPct(e.rate.rp) : '') +
         (L.length ? '<ol>' + L.map((x) => '<li>' + esc(fmtDate(x.d)) + ' · Period ' + esc(x.p) + ' · ' + esc(yearLabel(x.y)) + ' ' + esc(x.cls) + ' · ' + esc(x.subj) + (x.part ? ' (' + esc(x.part) + ')' : '') + '</li>').join('') + '</ol>' : '<div><small>No lecture left unmarked.</small></div>') + '</div>'; }).join('');
-    h += '<div class="dsp-sign"><span>Prepared by</span><span>Vice Principal</span><span>Principal</span></div><p class="dsp-note">Generated by the GGCS RWP app on ' + esc(fmtDate(todayISO())) + '. A lecture counts as taken when its attendance was marked in the app; days on which nobody marked attendance are treated as holidays.</p></div>';
+    h += '<div class="dsp-sign"><span>Prepared by</span><span>Vice Principal</span><span>Principal</span></div><p class="dsp-note">Generated by the ' + esc(APP_NAME) + ' app on ' + esc(fmtDate(todayISO())) + '. A lecture counts as taken when its attendance was marked in the app; days on which nobody marked attendance are treated as holidays.</p></div>';
     let box = $('dsPrint'); if (!box) { box = document.createElement('div'); box.id = 'dsPrint'; document.body.appendChild(box); }
     box.innerHTML = h;
     const st = document.createElement('style'); st.textContent = '@page { size: A4 portrait; margin: 10mm; }'; document.head.appendChild(st);
@@ -6417,7 +6444,7 @@
     };
     $('usShow').onchange = paintL; $('usQ').oninput = paintL; paintL();
     $('usCsv').onclick = () => csvDownload('App_usage_' + todayISO() + '.csv', [['Name', 'Designation', 'Subject', 'Status', 'Last used', 'Device', 'Has sign-in', 'Lectures marked since launch', 'Mark sheets since launch', 'Class remarks since launch', 'First used since launch']].concat(S.map((x) => [x.name, x.designation, x.subject, x.st === 'installed' ? 'Installed' : x.st === 'browser' ? 'Browser only' : x.st === 'used' ? 'Used (phone not seen yet)' : 'Never used', x.last, x.plat, x.login ? 'yes' : 'no', x.lect || 0, x.marks || 0, x.rem || 0, x.firstAct || ''])).concat([[]], [['Class', 'Group', 'Students', 'Using', 'Installed', 'Not yet']], C.flatMap((c) => c.groups.map((g) => [c.name, g.group, g.total, g.seen, g.inst, g.total - g.seen]))));
-    $('usCopy').onclick = async () => { const t = 'Not yet used the GGCS RWP app' + (launch ? ' since ' + launch : '') + ':\n' + S.filter((x) => x.st === 'never').map((x) => '• ' + x.name).join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied — paste it in WhatsApp'); } catch (e) { window.prompt('Copy this:', t); } };
+    $('usCopy').onclick = async () => { const t = 'Not yet used the ' + APP_NAME + ' app' + (launch ? ' since ' + launch : '') + ':\n' + S.filter((x) => x.st === 'never').map((x) => '• ' + x.name).join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied — paste it in WhatsApp'); } catch (e) { window.prompt('Copy this:', t); } };
   }
 
 
@@ -6908,7 +6935,7 @@
           const loose = sq.filter((x) => !x.team); if (loose.length) b += '<div class="tm"><h2><span>' + esc(wg) + ' — no team number yet</span><span>' + loose.length + '</span></h2>' + table(loose) + '</div>'; }
         else b += '<div class="tm"><h2><span>' + esc(wg) + ' — ' + esc(g.game) + ' squad</span><span>' + sq.length + (cap ? ' / ' + cap : '') + '</span></h2>' + table(sq) + '</div>';
         const notIn = A.regs.filter((r) => r.wing === wg && spRegCat(r) === cat && r.games.indexOf(g.game) >= 0 && !sq.some((x) => x.key === r.key)).length;
-        pages.push('<div class="pg" style="--wc:' + SP_WC[wg] + '"><div class="hd"><div><h1>' + esc(DATA.collegeName || 'GGCS Rawalpindi') + '</h1><div>' + esc(S.title || 'Sports Gala') + ' · ' + spEmo(g.game) + ' <b>' + esc(g.game) + '</b> · ' + esc(cat) + '</div></div><span class="wg">' + esc(wg) + '</span></div>' +
+        pages.push('<div class="pg" style="--wc:' + SP_WC[wg] + '"><div class="hd"><div><h1>' + esc(DATA.collegeName || COLLEGE.fullName) + '</h1><div>' + esc(S.title || 'Sports Gala') + ' · ' + spEmo(g.game) + ' <b>' + esc(g.game) + '</b> · ' + esc(cat) + '</div></div><span class="wg">' + esc(wg) + '</span></div>' +
           '<div class="grid">' + b + '</div>' + (notIn ? '<div class="n">' + notIn + ' more registered for ' + esc(g.game) + ' in ' + esc(wg) + ' but not in a team yet (Squads tab).</div>' : '') + '<div class="n">Printed ' + esc(fmtDate(todayISO())) + ' · Sports In-charge: ____________________</div></div>');
       });
     });
@@ -7053,7 +7080,7 @@
     if (!L.length) { toast('No dated matches yet'); return; }
     const css = 'body{font-family:Arial,sans-serif;font-size:10.5px;margin:14px;color:#111}h1{font-size:16px;margin:0}h2{font-size:13px;margin:14px 0 4px;color:#fff;background:#10345c;padding:4px 8px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#eef2f7}.c{white-space:nowrap}.w{font-weight:bold}tr.st td{background:#fdf6ec}.pb{page-break-before:always}';
     const days = [...new Set(L.map((m) => m.date))];
-    let b = '<h1>' + esc(DATA.collegeName || 'GGCS Rawalpindi') + '</h1><div style="font-size:14px;font-weight:bold;margin:2px 0">' + esc(S.title || 'Sports Gala') + ' — match schedule</div><div>' + days.length + ' days · ' + L.length + ' matches / events · printed ' + esc(fmtDate(todayISO())) + '</div>';
+    let b = '<h1>' + esc(DATA.collegeName || COLLEGE.fullName) + '</h1><div style="font-size:14px;font-weight:bold;margin:2px 0">' + esc(S.title || 'Sports Gala') + ' — match schedule</div><div>' + days.length + ' days · ' + L.length + ' matches / events · printed ' + esc(fmtDate(todayISO())) + '</div>';
     days.forEach((d, i) => {
       const M = L.filter((m) => m.date === d);
       b += '<h2' + (i && i % 2 === 0 ? ' class="pb"' : '') + '>' + esc(new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</h2><table><tr><th>Time</th><th>Game</th><th>Category</th><th>Stage</th><th>Match</th><th>Venue</th><th>Result</th></tr>' +
@@ -7267,7 +7294,7 @@
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + body + '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>'); w.document.close();
   }
   function spCertPages(list) {
-    const S = spAdm.settings || {}, col = DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi', pr = DATA.patron || 'Prof. Dr. Athar Qaseem';
+    const S = spAdm.settings || {}, col = DATA.collegeName || COLLEGE.fullName, pr = DATA.patron || COLLEGE.principal;
     const dates = S.from ? fmtDate(S.from) + (S.to && S.to !== S.from ? ' – ' + fmtDate(S.to) : '') : fmtDate(todayISO());
     const css = '@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#1a1a1a}.c{width:297mm;height:210mm;box-sizing:border-box;padding:12mm;page-break-after:always;position:relative}' +
       '.f{height:100%;box-sizing:border-box;border:3mm solid var(--wc,#10345c);outline:1mm solid #c9a227;outline-offset:-6mm;padding:14mm 18mm;text-align:center;display:flex;flex-direction:column;align-items:center}' +
@@ -7304,7 +7331,7 @@
     const dates = S.from ? fmtDate(S.from) + (S.to && S.to !== S.from ? ' – ' + fmtDate(S.to) : '') : '';
     const css = 'body{font-family:Arial,sans-serif;font-size:11px;margin:16px;color:#111}h1{font-size:18px;margin:0}h2{font-size:14px;margin:16px 0 6px;color:#10345c;border-bottom:2px solid #10345c}table{border-collapse:collapse;width:100%;margin-bottom:8px}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left}th{background:#eef2f7}.n{text-align:right}.w{display:inline-block;color:#fff;border-radius:8px;padding:0 6px;font-weight:bold;font-size:10px}.pb{page-break-before:always}';
     const wb = (w) => w ? '<span class="w" style="background:' + (SP_WC[w] || '#555') + '">' + esc(w) + '</span>' : '';
-    let b = '<h1>' + esc(DATA.collegeName || 'GGCS Rawalpindi') + '</h1><div style="font-size:15px;font-weight:bold;margin:2px 0">' + esc(S.title || 'Sports Gala') + ' — report</div><div>' + esc(dates) + ' · prepared ' + esc(fmtDate(todayISO())) + '</div>';
+    let b = '<h1>' + esc(DATA.collegeName || COLLEGE.fullName) + '</h1><div style="font-size:15px;font-weight:bold;margin:2px 0">' + esc(S.title || 'Sports Gala') + ' — report</div><div>' + esc(dates) + ' · prepared ' + esc(fmtDate(todayISO())) + '</div>';
     ['student', 'staff'].forEach((who) => {
       const M = A.matches.filter((m) => spCatIn(m.cat, who)), R = A.regs.filter((r) => (r.kind === 'staff') === (who === 'staff')), T = spMedalTable(M, who);
       b += '<h2>' + (who === 'staff' ? 'Staff' : 'Students') + '</h2><p><b>' + R.length + '</b> registered · <b>' + M.length + '</b> matches / events · <b>' + M.filter(spDone).length + '</b> played' + (T.champ ? ' · Champion wing: ' + wb(T.champ) + ' (' + T.t[T.champ].pts + ' points)' : '') + '</p>';
@@ -7350,7 +7377,7 @@
       '<div class="field-row"><div class="field"><label>Side A</label>' + inp('spA', m.a, 'e.g. Jinnah', '', 'spSides') + '</div><div class="field"><label>Side B (empty for a race / event)</label>' + inp('spB', m.b, 'e.g. Tipu', '', 'spSides') + '</div></div>' +
       '<div class="field-row"><div class="field"><label>Date</label>' + inp('spD', m.date, '', 'date') + '</div><div class="field"><label>Time</label>' + inp('spT', m.time, '', 'time') + '</div></div>' +
       '<div class="field-row"><div class="field"><label>Venue</label>' + inp('spV', m.venue, 'e.g. Main ground') + '</div><div class="field"><label>Stage</label>' + inp('spS', m.stage, 'League / Semi-final 1 / Final') + '</div></div>' +
-      '<div class="field"><label>Referees / judges (staff, comma between names)</label>' + inp('spRf', m.refs, 'e.g. Prof. Amin Iqbal, Prof. Rabia Noreen', '', 'spStaffL') + '</div>' +
+      '<div class="field"><label>Referees / judges (staff, comma between names)</label>' + inp('spRf', m.refs, 'e.g. Prof. Ahmed Khan, Prof. Sara Ali', '', 'spStaffL') + '</div>' +
       '<div class="field-row"><div class="field"><label>Status</label>' + sel('spSt', ['Scheduled', 'Played', 'Walkover', 'Postponed', 'Cancelled'], m.status) + '</div><div class="field"><label>Winner (wing, player or Draw)</label>' + inp('spWn', m.winner, 'e.g. Jinnah', '', 'spSides') + '</div></div>' +
       '<div class="field"><label>Result / score</label>' + inp('spR', m.result, 'e.g. Jinnah won by 12 runs') + '</div>' +
       '<details class="sp-det"' + (pl.some(Boolean) ? ' open' : '') + '><summary>🥇 Places — 1st, 2nd, 3rd (medal table)</summary><datalist id="spPlN"></datalist>' + [0, 1, 2].map((i) => '<div class="field-row"><div class="field"><label>' + SP_MEDAL[i] + ' ' + SP_PLACE[i] + ' — wing</label><select id="spPw' + i + '"><option value="">—</option>' + SP_WINGS.map((w) => '<option' + (pl[i] && pl[i].wing === w ? ' selected' : '') + '>' + w + '</option>').join('') + '</select></div><div class="field"><label>Player (individual games)</label>' + inp('spPn' + i, pl[i] ? pl[i].name : '', 'name (optional for team games)', '', 'spPlN') + '</div></div>').join('') +
@@ -7431,11 +7458,11 @@
   // v16.0: the home screen no longer calls the Sports server by itself — the schedule lives inside Sports Gala (lighter on the server)   // v15: "Today at the Gala" + "Your next match" on the home screen
   function applyChrome() {
     $('footCollege').textContent = DATA.collegeName || '';
-    const pat = DATA.patron || 'Prof. Dr. Athar Qaseem', patRole = DATA.patronRole || 'Principal';
-    const devs = Array.isArray(DATA.developers) && DATA.developers.length ? DATA.developers : ['Saqib Munawar', 'Ashar Shahzad', 'Dr. Ismail Abbasi'];
+    const pat = DATA.patron || COLLEGE.principal, patRole = DATA.patronRole || COLLEGE.principalRole;
+    const devs = Array.isArray(DATA.developers) && DATA.developers.length ? DATA.developers : COLLEGE.developers;
     $('ptName').textContent = pat; $('ptRole').textContent = patRole;
-    $('ptCollege').textContent = DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi';
-    $('ptMsg').textContent = DATA.principalMessage || 'Learn with purpose, teach with passion, and together let us make every day at GGCS a step towards excellence.';
+    $('ptCollege').textContent = DATA.collegeName || COLLEGE.fullName;
+    $('ptMsg').textContent = DATA.principalMessage || COLLEGE.principalMessage;
     const dev = devs.slice(0, -1).join(', ') + (devs.length > 1 ? ' & ' : '') + devs[devs.length - 1];
     $('footDev').textContent = 'Under the patronage of ' + pat + ', ' + patRole + ' · Developed by ' + dev;
     $('aboutDev').textContent = dev || '—';
@@ -7482,7 +7509,7 @@
   function installLater() { return Number(store.get('installLaterUntil') || 0) > Date.now(); }
   function paintInstall() {
     if (isStandalone() || installedNow) { hideInstall(); return; }
-    $('installText').innerHTML = '<b>📲 Install the GGCS RWP app</b> on this phone — opens with one tap, keeps you signed in, works offline.<div class="inst-act">' + installHtml(false) + '</div>';
+    $('installText').innerHTML = '<b>📲 Install the ' + esc(APP_NAME) + ' app</b> on this phone — opens with one tap, keeps you signed in, works offline.<div class="inst-act">' + installHtml(false) + '</div>';
     $('installBanner').style.display = installLater() ? 'none' : 'block';
     if ($('installSheet').style.display !== 'none') $('instSheetBody').innerHTML = installHtml(true);
   }
@@ -7499,7 +7526,7 @@
   $('instSheetLater').addEventListener('click', () => { $('installSheet').style.display = 'none'; });
   $('installSheet').addEventListener('click', (e) => { if (e.target === $('installSheet')) $('installSheet').style.display = 'none'; });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; paintInstall(); });
-  window.addEventListener('appinstalled', () => { installedNow = true; hideInstall(); toast('Installed — find GGCS RWP on your home screen'); setTimeout(() => sayHello(true), 1500); });
+  window.addEventListener('appinstalled', () => { installedNow = true; hideInstall(); toast('Installed — find ' + APP_NAME + ' on your home screen'); setTimeout(() => sayHello(true), 1500); });
   paintInstall();
 
   /* ---------- service worker ---------- */
@@ -8162,7 +8189,7 @@
     };
     $('msPrintBtn').onclick = () => {
       let box = $('msPrint'); if (!box) { box = document.createElement('div'); box.id = 'msPrint'; document.body.appendChild(box); }
-      box.innerHTML = '<div style="text-align:center;font-weight:800;margin-bottom:4px">' + esc(DATA.collegeName || 'Govt. Graduate College Satellite Town, Rawalpindi') + ' — ' + esc(yearLabel(yk(msYear))) + ' Time Table (with changes, ' + esc(fmtDate(todayISO())) + ')</div>' + msGrid(msYear, true).html;
+      box.innerHTML = '<div style="text-align:center;font-weight:800;margin-bottom:4px">' + esc(DATA.collegeName || COLLEGE.fullName) + ' — ' + esc(yearLabel(yk(msYear))) + ' Time Table (with changes, ' + esc(fmtDate(todayISO())) + ')</div>' + msGrid(msYear, true).html;
       document.body.classList.add('print-ms');
       const done = () => { document.body.classList.remove('print-ms'); window.removeEventListener('afterprint', done); };
       window.addEventListener('afterprint', done); setTimeout(() => window.print(), 200);
